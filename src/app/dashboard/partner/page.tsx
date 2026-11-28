@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Store,
 } from "lucide-react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,18 +28,20 @@ export default function PartnerDashboardPage() {
   const [leads, setLeads] = useState<Array<Record<string, unknown>>>([]);
   const [bookings, setBookings] = useState<Array<Record<string, unknown>>>([]);
   const [commissions, setCommissions] = useState<Array<Record<string, unknown>>>([]);
-  const [cities, setCities] = useState<Array<{ id: string; district_id: string; state_id?: string; name: string }>>([]);
-  const [districts, setDistricts] = useState<Array<{ id: string; state_id: string; name: string }>>([]);
+  const [cities, setCities] = useState<
+    Array<{ id: string; district_id: string; state_id?: string; name: string }>
+  >([]);
+  const [districts, setDistricts] = useState<Array<{ id: string; state_id: string; name: string }>>(
+    []
+  );
   const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Document upload form
   const [docType, setDocType] = useState("gst_certificate");
   const [docNumber, setDocNumber] = useState("");
   const [docFile, setDocFile] = useState<File | null>(null);
 
-  // New Gold Shop form
   const [shopName, setShopName] = useState("");
   const [shopCityId, setShopCityId] = useState("");
   const [shopAddress, setShopAddress] = useState("");
@@ -46,7 +49,6 @@ export default function PartnerDashboardPage() {
   const [shopBis, setShopBis] = useState("");
   const [shopMc, setShopMc] = useState("8.0");
 
-  // New Jewellery Product form
   const [prodShopId, setProdShopId] = useState("");
   const [prodCatId, setProdCatId] = useState("");
   const [prodName, setProdName] = useState("");
@@ -55,7 +57,6 @@ export default function PartnerDashboardPage() {
   const [prodMcVal, setProdMcVal] = useState("8.5");
   const [prodHuid, setProdHuid] = useState("");
 
-  // New Property form
   const [propTitle, setPropTitle] = useState("");
   const [propType, setPropType] = useState("residential_plot");
   const [propDistrictId, setPropDistrictId] = useState("");
@@ -275,8 +276,8 @@ export default function PartnerDashboardPage() {
 
   if (unauth) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
-        <h1 className="text-2xl font-bold">Partner Hub</h1>
+      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
+        <h1 className="font-editorial text-3xl font-semibold">Partner Hub</h1>
         <Button asChild>
           <Link href="/login">Sign In as Partner</Link>
         </Button>
@@ -286,9 +287,9 @@ export default function PartnerDashboardPage() {
 
   if (!partner) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
-        <Store className="mx-auto h-10 w-10 text-swarna-600" />
-        <h1 className="text-2xl font-bold">No Partner Profile Found</h1>
+      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
+        <Store className="mx-auto h-10 w-10 text-swarna-700" />
+        <h1 className="font-editorial text-3xl font-semibold">No Partner Profile Found</h1>
         <p className="text-sm text-muted-foreground">
           Apply to join SwarnaBhumi as a verified jeweller, builder, or property partner.
         </p>
@@ -302,15 +303,11 @@ export default function PartnerDashboardPage() {
   const isApproved = partner.approval_status === "approved";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{String(partner.business_name)}</h1>
-          <p className="text-sm text-muted-foreground">
-            {String(partner.partner_type).replaceAll("_", " ")} &middot; Vertical:{" "}
-            {String(partner.vertical).toUpperCase()}
-          </p>
-        </div>
+    <DashboardShell
+      eyebrow={`${String(partner.partner_type).replaceAll("_", " ")} · ${String(partner.vertical).toUpperCase()}`}
+      title={String(partner.business_name)}
+      subtitle="Manage compliance documents, inventory listings, customer enquiries, bookings, and commission statements."
+      actions={
         <div className="flex gap-2">
           <Badge variant={isApproved ? "success" : "warning"}>
             Approval: {String(partner.approval_status)}
@@ -319,11 +316,16 @@ export default function PartnerDashboardPage() {
             Badge: {String(partner.verification_badge).replaceAll("_", " ")}
           </Badge>
         </div>
-      </div>
-
+      }
+      quickLinks={[
+        { href: "/dashboard/partner", label: "Partner Hub", active: true },
+        { href: "/swarna", label: "Swarna Public View" },
+        { href: "/bhumi", label: "Bhumi Public View" },
+      ]}
+    >
       {!isApproved && (
-        <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          <AlertCircle className="h-5 w-5 shrink-0 text-amber-700" />
+        <div className="flex items-start gap-2.5 rounded-[4px] border border-swarna-200 bg-swarna-50 p-4 text-sm text-bhumi-900">
+          <AlertCircle className="h-5 w-5 shrink-0 text-swarna-700" />
           <div>
             <strong>Pending Approval:</strong> Your partner application is currently{" "}
             <strong>{String(partner.approval_status)}</strong>. Upload compliance documents below;
@@ -333,13 +335,13 @@ export default function PartnerDashboardPage() {
       )}
 
       {statusMsg && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4" />
+        <div className="rounded-[4px] border border-bhumi-200 bg-bhumi-50 p-3.5 text-sm text-bhumi-900 flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-bhumi-600" />
           {statusMsg}
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div className="rounded-[4px] border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
           {errorMsg}
         </div>
       )}
@@ -347,8 +349,8 @@ export default function PartnerDashboardPage() {
       {/* Compliance Document Upload */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <FileUp className="h-5 w-5 text-swarna-600" />
+          <CardTitle className="flex items-center gap-2 text-2xl">
+            <FileUp className="h-5 w-5 text-swarna-700" />
             Verification &amp; Compliance Documents
           </CardTitle>
           <CardDescription>
@@ -363,7 +365,7 @@ export default function PartnerDashboardPage() {
                 <Select
                   value={docType}
                   onChange={(e) => setDocType(e.target.value)}
-                  className="mt-1"
+                  className="mt-1.5"
                 >
                   <option value="gst_certificate">GST Certificate</option>
                   <option value="pan_card">PAN Card</option>
@@ -378,7 +380,7 @@ export default function PartnerDashboardPage() {
                   value={docNumber}
                   onChange={(e) => setDocNumber(e.target.value)}
                   placeholder="Optional reference no."
-                  className="mt-1"
+                  className="mt-1.5"
                 />
               </div>
             </div>
@@ -388,7 +390,7 @@ export default function PartnerDashboardPage() {
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png,.webp"
                 onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
-                className="mt-1"
+                className="mt-1.5"
               />
             </div>
             <Button type="submit" size="sm">
@@ -397,11 +399,14 @@ export default function PartnerDashboardPage() {
           </form>
 
           <div className="space-y-2 text-sm">
-            <div className="font-semibold text-xs uppercase text-muted-foreground">
+            <div className="eyebrow-label text-bhumi-700">
               Submitted Documents ({documents.length})
             </div>
             {documents.map((d) => (
-              <div key={String(d.id)} className="rounded-md border p-2.5 text-xs flex justify-between">
+              <div
+                key={String(d.id)}
+                className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3 text-xs flex justify-between"
+              >
                 <div>
                   <strong className="uppercase">{String(d.document_type)}</strong> &mdash;{" "}
                   {String(d.file_name)}
@@ -421,14 +426,16 @@ export default function PartnerDashboardPage() {
           {partner.vertical !== "bhumi" && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <PlusCircle className="h-5 w-5 text-swarna-600" />
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <PlusCircle className="h-5 w-5 text-swarna-700" />
                   Swarna Shops &amp; Jewellery Inventory
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
-                <form onSubmit={handleCreateShop} className="space-y-2.5 border-b pb-4">
-                  <div className="font-semibold text-sm">Register New Gold Showroom</div>
+                <form onSubmit={handleCreateShop} className="space-y-2.5 border-b border-ivory-300 pb-5">
+                  <div className="font-semibold text-sm text-bhumi-900">
+                    Register New Gold Showroom
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <Input
                       required
@@ -475,13 +482,15 @@ export default function PartnerDashboardPage() {
                     onChange={(e) => setShopAddress(e.target.value)}
                     placeholder="Showroom Address"
                   />
-                  <Button type="submit" size="sm">
+                  <Button type="submit" size="sm" variant="swarna">
                     Add Showroom
                   </Button>
                 </form>
 
                 <form onSubmit={handleCreateProduct} className="space-y-2.5">
-                  <div className="font-semibold text-sm">Add Jewellery Product</div>
+                  <div className="font-semibold text-sm text-bhumi-900">
+                    Add Jewellery Product
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <Select
                       required
@@ -545,10 +554,15 @@ export default function PartnerDashboardPage() {
                   </Button>
                 </form>
 
-                <div className="space-y-1.5 text-xs pt-2 border-t">
-                  <div className="font-semibold">Your Products ({products.length})</div>
+                <div className="space-y-1.5 text-xs pt-3 border-t border-ivory-300">
+                  <div className="eyebrow-label text-bhumi-700">
+                    Your Products ({products.length})
+                  </div>
                   {products.map((pr) => (
-                    <div key={String(pr.id)} className="flex justify-between border rounded p-2">
+                    <div
+                      key={String(pr.id)}
+                      className="flex justify-between border border-ivory-300 rounded-[4px] p-2.5"
+                    >
                       <span>
                         {String(pr.name)} ({String(pr.purity)})
                       </span>
@@ -565,7 +579,7 @@ export default function PartnerDashboardPage() {
           {partner.vertical !== "swarna" && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
+                <CardTitle className="flex items-center gap-2 text-2xl">
                   <ShieldCheck className="h-5 w-5 text-bhumi-600" />
                   Bhumi Property Listings
                 </CardTitle>
@@ -671,15 +685,20 @@ export default function PartnerDashboardPage() {
                       </>
                     )}
                   </div>
-                  <Button type="submit" size="sm" variant="bhumi">
+                  <Button type="submit" size="sm">
                     Submit Property for Review
                   </Button>
                 </form>
 
-                <div className="space-y-1.5 text-xs pt-2 border-t">
-                  <div className="font-semibold">Your Properties ({properties.length})</div>
+                <div className="space-y-1.5 text-xs pt-3 border-t border-ivory-300">
+                  <div className="eyebrow-label text-bhumi-700">
+                    Your Properties ({properties.length})
+                  </div>
                   {properties.map((pr) => (
-                    <div key={String(pr.id)} className="flex justify-between border rounded p-2">
+                    <div
+                      key={String(pr.id)}
+                      className="flex justify-between border border-ivory-300 rounded-[4px] p-2.5"
+                    >
                       <span className="truncate max-w-[260px]">
                         {String(pr.title)} ({formatInr(Number(pr.total_price_inr))})
                       </span>
@@ -699,17 +718,21 @@ export default function PartnerDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Assigned Enquiries &amp; Bookings</CardTitle>
+            <CardTitle className="text-2xl">Assigned Enquiries &amp; Bookings</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {bookings.length === 0 ? (
               <p className="text-muted-foreground text-xs">No booking requests yet.</p>
             ) : (
               bookings.map((b) => (
-                <div key={String(b.id)} className="rounded-lg border p-3 space-y-2">
+                <div
+                  key={String(b.id)}
+                  className="rounded-[4px] border border-ivory-300 bg-ivory-50/50 p-3.5 space-y-2.5"
+                >
                   <div className="flex justify-between items-center">
-                    <strong>
-                      {String(b.request_code)} {b.booking_code ? `(${String(b.booking_code)})` : ""}
+                    <strong className="text-bhumi-900">
+                      {String(b.request_code)}{" "}
+                      {b.booking_code ? `(${String(b.booking_code)})` : ""}
                     </strong>
                     <Badge variant="outline">{String(b.workflow_stage || b.status)}</Badge>
                   </div>
@@ -722,6 +745,7 @@ export default function PartnerDashboardPage() {
                       <>
                         <Button
                           size="sm"
+                          variant="swarna"
                           onClick={() => handleBookingAction(String(b.id), "partner_confirm")}
                         >
                           Confirm Booking
@@ -755,7 +779,7 @@ export default function PartnerDashboardPage() {
                         </Button>
                         <Button
                           size="sm"
-                          variant="bhumi"
+                          variant="default"
                           onClick={() =>
                             handleBookingAction(String(b.booking_id), "complete_transaction", {
                               sellerInvoiceNo: `INV-${String(b.booking_code)}`,
@@ -771,12 +795,15 @@ export default function PartnerDashboardPage() {
               ))
             )}
 
-            <div className="border-t pt-3 space-y-2">
-              <div className="text-xs font-semibold uppercase text-muted-foreground">
+            <div className="border-t border-ivory-300 pt-3 space-y-2">
+              <div className="eyebrow-label text-bhumi-700">
                 Customer Enquiries ({leads.length})
               </div>
               {leads.slice(0, 5).map((l) => (
-                <div key={String(l.id)} className="rounded border p-2 text-xs flex justify-between">
+                <div
+                  key={String(l.id)}
+                  className="rounded-[4px] border border-ivory-300 p-2.5 text-xs flex justify-between"
+                >
                   <span>
                     <strong>{String(l.lead_code)}</strong> &middot; {String(l.customer_name)}
                   </span>
@@ -789,8 +816,8 @@ export default function PartnerDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <IndianRupee className="h-5 w-5 text-swarna-600" />
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <IndianRupee className="h-5 w-5 text-swarna-700" />
               Commission Statements
             </CardTitle>
           </CardHeader>
@@ -801,8 +828,11 @@ export default function PartnerDashboardPage() {
               </p>
             ) : (
               commissions.map((c) => (
-                <div key={String(c.id)} className="rounded-lg border p-3 text-xs space-y-1">
-                  <div className="flex justify-between font-semibold">
+                <div
+                  key={String(c.id)}
+                  className="rounded-[4px] border border-ivory-300 bg-ivory-50/50 p-3.5 text-xs space-y-1.5"
+                >
+                  <div className="flex justify-between font-semibold text-bhumi-900">
                     <span>
                       {String(c.commission_code)} ({String(c.booking_code)})
                     </span>
@@ -821,6 +851,6 @@ export default function PartnerDashboardPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </DashboardShell>
   );
 }

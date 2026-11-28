@@ -114,178 +114,205 @@ export default async function SwarnaProductDetailPage({
     duration_months: number;
     min_monthly_inr: string;
     bonus_benefit: string;
-  }>(`SELECT id, title, duration_months, min_monthly_inr, bonus_benefit FROM public.gold_schemes WHERE shop_id = $1 AND is_active = true`, [
-    product.shop_id,
-  ]);
+  }>(
+    `SELECT id, title, duration_months, min_monthly_inr, bonus_benefit FROM public.gold_schemes WHERE shop_id = $1 AND is_active = true`,
+    [product.shop_id]
+  );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <Link
-        href="/swarna"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Swarna Jewellery Catalogue
-      </Link>
+    <div className="bg-ivory-50/40">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+        <Link
+          href="/swarna"
+          className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:text-bhumi-900 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Swarna Catalogue
+        </Link>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-7 space-y-6">
-          <Card className="overflow-hidden">
-            <div className="aspect-[16/10] bg-swarna-50 border-b">
-              <img
-                src={product.image_urls?.[0] || "/images/swarna-necklace.svg"}
-                alt={product.name}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <CardHeader>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="default">{product.purity} Gold</Badge>
-                <Badge variant="outline">{product.category_name}</Badge>
-                <Badge variant="success">{product.stock_status.replaceAll("_", " ")}</Badge>
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7 space-y-6">
+            <Card className="overflow-hidden border-ivory-300">
+              <div className="aspect-[16/10] bg-swarna-50 border-b border-ivory-300">
+                <img
+                  src={product.image_urls?.[0] || "/images/swarna-necklace.svg"}
+                  alt={product.name}
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <CardTitle className="text-2xl mt-2">{product.name}</CardTitle>
-              <CardDescription>{product.description}</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Weight Specs */}
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-lg border p-3">
-                  <div className="text-xs text-muted-foreground">Gross Weight</div>
-                  <div className="font-bold">{Number(product.gross_weight_g).toFixed(3)} g</div>
+              <CardHeader>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="default">{product.purity} Gold</Badge>
+                  <Badge variant="outline">{product.category_name}</Badge>
+                  <Badge variant="success">{product.stock_status.replaceAll("_", " ")}</Badge>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <div className="text-xs text-muted-foreground">Net Gold Weight</div>
-                  <div className="font-bold">{Number(product.net_gold_weight_g).toFixed(3)} g</div>
+                <CardTitle className="font-editorial text-3xl sm:text-4xl font-semibold mt-2">
+                  {product.name}
+                </CardTitle>
+                <CardDescription className="text-sm leading-relaxed">
+                  {product.description}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3.5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Gross Weight
+                    </div>
+                    <div className="font-serif text-xl font-semibold text-bhumi-900 mt-0.5">
+                      {Number(product.gross_weight_g).toFixed(3)} g
+                    </div>
+                  </div>
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3.5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Net Gold Weight
+                    </div>
+                    <div className="font-serif text-xl font-semibold text-bhumi-900 mt-0.5">
+                      {Number(product.net_gold_weight_g).toFixed(3)} g
+                    </div>
+                  </div>
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3.5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Stone Weight
+                    </div>
+                    <div className="font-serif text-xl font-semibold text-bhumi-900 mt-0.5">
+                      {Number(product.stone_weight_g).toFixed(3)} g
+                    </div>
+                  </div>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <div className="text-xs text-muted-foreground">Stone Weight</div>
-                  <div className="font-bold">{Number(product.stone_weight_g).toFixed(3)} g</div>
-                </div>
-              </div>
 
-              {/* Transparent Price Breakdown */}
-              <div className="rounded-xl border border-swarna-200 bg-swarna-50/50 p-4 space-y-2 text-sm">
-                <div className="font-semibold text-swarna-900">
-                  Indicative Price Breakdown ({product.purity} @{" "}
-                  {formatInr(breakdown.ratePerGramInr)}/g)
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Gold Value</span>
-                  <span>{formatInr(breakdown.goldValueInr)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">
-                    Making Charges ({product.making_charge_type})
-                  </span>
-                  <span>{formatInr(breakdown.makingChargesInr)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">
-                    Wastage ({breakdown.wastagePct}%)
-                  </span>
-                  <span>{formatInr(breakdown.wastageValueInr)}</span>
-                </div>
-                {breakdown.stoneChargesInr > 0 && (
+                <div className="rounded-md border border-swarna-200 bg-swarna-50/55 p-5 space-y-2.5 text-sm">
+                  <div className="font-serif text-lg font-semibold text-bhumi-900">
+                    Indicative Price Breakdown ({product.purity} @{" "}
+                    {formatInr(breakdown.ratePerGramInr)}/g)
+                  </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Stone / Gem Charges</span>
-                    <span>{formatInr(breakdown.stoneChargesInr)}</span>
+                    <span className="text-muted-foreground">Gold Value</span>
+                    <span className="font-medium">{formatInr(breakdown.goldValueInr)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      Making Charges ({product.making_charge_type})
+                    </span>
+                    <span className="font-medium">{formatInr(breakdown.makingChargesInr)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">
+                      Wastage ({breakdown.wastagePct}%)
+                    </span>
+                    <span className="font-medium">{formatInr(breakdown.wastageValueInr)}</span>
+                  </div>
+                  {breakdown.stoneChargesInr > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Stone / Gem Charges</span>
+                      <span className="font-medium">{formatInr(breakdown.stoneChargesInr)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">GST ({breakdown.gstPct}%)</span>
+                    <span className="font-medium">{formatInr(breakdown.gstInr)}</span>
+                  </div>
+                  <div className="flex justify-between items-baseline border-t border-swarna-200 pt-3 font-semibold text-bhumi-900">
+                    <span>Indicative Estimated Total</span>
+                    <span className="font-serif text-2xl">
+                      {formatInr(breakdown.estimatedTotalInr)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground pt-1 flex items-start gap-1.5 leading-relaxed">
+                    <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-swarna-700" />
+                    Source: {rateRow?.source_name ?? "Admin Desk"}. Submitting an enquiry does not
+                    reserve stock automatically; final GST invoice and exact weight billing are
+                    issued by {product.shop_name}.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <ShieldCheck className="h-5 w-5 text-swarna-700" />
+                  Jeweller &amp; BIS Hallmark Verification
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="font-serif text-xl font-semibold text-bhumi-900">
+                      {product.shop_name}
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-0.5">
+                      {product.shop_address} &middot; {product.city_name}, {product.district_name}
+                    </div>
+                  </div>
+                  <Badge variant="success">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    {product.partner_verification_badge.replaceAll("_", " ")}
+                  </Badge>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 text-xs bg-ivory-50 p-4 rounded-[4px] border border-ivory-300">
+                  <div>
+                    <span className="text-muted-foreground block">BIS Jeweller License</span>
+                    <strong className="text-bhumi-900">
+                      {product.bis_license_no || "Submitted for verification"}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground block">Product HUID Code</span>
+                    <strong className="text-bhumi-900">
+                      {product.huid_code || "Issued at showroom billing"}
+                    </strong>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-muted-foreground block">Hallmarking Centre Info</span>
+                    <span>{product.hallmark_center_info || "BIS Authorized Centre"}</span>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Customers can independently verify any 6-digit alphanumeric HUID via the official{" "}
+                  <a
+                    href="https://www.bis.gov.in/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-medium text-bhumi-700"
+                  >
+                    Bureau of Indian Standards (bis.gov.in)
+                  </a>{" "}
+                  or BIS Care app during showroom inspection.
+                </p>
+
+                {schemes.length > 0 && (
+                  <div className="pt-3 border-t border-ivory-300 space-y-2">
+                    <div className="eyebrow-label text-bhumi-700">
+                      Active Gold Savings Plans at this Showroom
+                    </div>
+                    {schemes.map((sc) => (
+                      <div
+                        key={sc.id}
+                        className="rounded-[4px] border border-ivory-300 p-3 text-xs bg-ivory-50/70"
+                      >
+                        <strong>{sc.title}</strong> ({sc.duration_months} mos &middot; Min{" "}
+                        {formatInr(Number(sc.min_monthly_inr))}/mo) &mdash; {sc.bonus_benefit}
+                      </div>
+                    ))}
                   </div>
                 )}
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">GST ({breakdown.gstPct}%)</span>
-                  <span>{formatInr(breakdown.gstInr)}</span>
-                </div>
-                <div className="flex justify-between border-t border-swarna-200 pt-2 text-base font-bold text-swarna-900">
-                  <span>Indicative Estimated Total</span>
-                  <span>{formatInr(breakdown.estimatedTotalInr)}</span>
-                </div>
-                <p className="text-xs text-muted-foreground pt-1 flex items-start gap-1.5">
-                  <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-swarna-700" />
-                  Source: {rateRow?.source_name ?? "Admin Desk"}. Submitting an enquiry does not
-                  reserve stock automatically; final GST invoice and exact weight billing are
-                  issued by {product.shop_name}.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
 
-          {/* Jeweller Verification & BIS HUID */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <ShieldCheck className="h-5 w-5 text-swarna-600" />
-                Jeweller &amp; BIS Hallmark Verification Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <div className="font-semibold text-base">{product.shop_name}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {product.shop_address} &middot; {product.city_name}, {product.district_name}
-                  </div>
-                </div>
-                <Badge variant="success">
-                  <BadgeCheck className="h-3.5 w-3.5" />
-                  {product.partner_verification_badge.replaceAll("_", " ")}
-                </Badge>
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2 text-xs bg-muted/40 p-3 rounded-lg border">
-                <div>
-                  <span className="text-muted-foreground block">BIS Jeweller License</span>
-                  <strong>{product.bis_license_no || "Submitted for verification"}</strong>
-                </div>
-                <div>
-                  <span className="text-muted-foreground block">Product HUID Code</span>
-                  <strong>{product.huid_code || "Issued at showroom billing"}</strong>
-                </div>
-                <div className="sm:col-span-2">
-                  <span className="text-muted-foreground block">Hallmarking Centre Info</span>
-                  <span>{product.hallmark_center_info || "BIS Authorized Centre"}</span>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Customers can independently verify any 6-digit alphanumeric HUID via the official{" "}
-                <a
-                  href="https://www.bis.gov.in/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-medium text-foreground"
-                >
-                  Bureau of Indian Standards (bis.gov.in)
-                </a>{" "}
-                or BIS Care mobile app during showroom inspection.
-              </p>
-
-              {schemes.length > 0 && (
-                <div className="pt-2 border-t space-y-2">
-                  <div className="font-semibold text-xs uppercase tracking-wider text-muted-foreground">
-                    Active Gold Savings Plans at this Showroom
-                  </div>
-                  {schemes.map((sc) => (
-                    <div key={sc.id} className="rounded-md border p-2.5 text-xs">
-                      <strong>{sc.title}</strong> ({sc.duration_months} mos &middot; Min{" "}
-                      {formatInr(Number(sc.min_monthly_inr))}/mo) &mdash; {sc.bonus_benefit}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-5">
-          <LeadEnquiryForm
-            vertical="swarna"
-            user={user}
-            goldShopId={product.shop_id}
-            jewelleryProductId={product.id}
-            partnerId={product.partner_id}
-            districtId={product.district_id ?? undefined}
-            cityId={product.city_id}
-            subjectTitle={product.name}
-          />
+          <div className="lg:col-span-5">
+            <LeadEnquiryForm
+              vertical="swarna"
+              user={user}
+              goldShopId={product.shop_id}
+              jewelleryProductId={product.id}
+              partnerId={product.partner_id}
+              districtId={product.district_id ?? undefined}
+              cityId={product.city_id}
+              subjectTitle={product.name}
+            />
+          </div>
         </div>
       </div>
     </div>

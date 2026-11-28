@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  CalendarCheck2,
-  CheckCircle2,
-  PhoneCall,
-  Users,
-} from "lucide-react";
+import { CalendarCheck2, CheckCircle2, PhoneCall, Users } from "lucide-react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,9 +33,20 @@ export default function SalesDashboardPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<{
     lead: RepLead;
-    notes: Array<{ id: string; author_name: string; note_text: string; call_outcome: string | null; created_at: string }>;
+    notes: Array<{
+      id: string;
+      author_name: string;
+      note_text: string;
+      call_outcome: string | null;
+      created_at: string;
+    }>;
     siteVisits: Array<{ id: string; scheduled_at: string; status: string; property_title: string }>;
-    showroomAppointments: Array<{ id: string; scheduled_at: string; status: string; shop_name: string }>;
+    showroomAppointments: Array<{
+      id: string;
+      scheduled_at: string;
+      status: string;
+      shop_name: string;
+    }>;
     activities: Array<{ id: string; summary: string; created_at: string }>;
   } | null>(null);
 
@@ -132,7 +139,10 @@ export default function SalesDashboardPage() {
     }
   }
 
-  async function handleCompleteVisit(visitType: "site_visit" | "showroom_appointment", visitId: string) {
+  async function handleCompleteVisit(
+    visitType: "site_visit" | "showroom_appointment",
+    visitId: string
+  ) {
     if (!detail) return;
     const res = await fetch(`/api/leads/${detail.lead.id}/visits`, {
       method: "POST",
@@ -177,9 +187,9 @@ export default function SalesDashboardPage() {
 
   if (unauth) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
-        <Users className="mx-auto h-10 w-10 text-swarna-600" />
-        <h1 className="text-2xl font-bold">Sales Representative CRM</h1>
+      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
+        <Users className="mx-auto h-10 w-10 text-swarna-700" />
+        <h1 className="font-editorial text-3xl font-semibold">Sales Representative CRM</h1>
         <p className="text-sm text-muted-foreground">
           Please sign in with an authorized sales representative account.
         </p>
@@ -196,15 +206,12 @@ export default function SalesDashboardPage() {
   ).length;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sales Representative CRM</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage assigned leads, log calls &amp; follow-ups, coordinate visits, and initiate
-            bookings.
-          </p>
-        </div>
+    <DashboardShell
+      eyebrow="Field Brokerage CRM"
+      title="Sales Representative CRM"
+      subtitle="Manage assigned leads, log calls & follow-ups, coordinate showroom/site visits, and initiate bookings."
+      badgeText="Territory Scoped"
+      actions={
         <Select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
@@ -217,37 +224,30 @@ export default function SalesDashboardPage() {
             </option>
           ))}
         </Select>
-      </div>
-
-      {/* KPI Cards */}
+      }
+    >
+      {/* KPI Strip */}
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-6">
         {[
           { label: "Assigned Leads", val: leads.length },
           { label: "New", val: leads.filter((l) => l.status === "NEW").length },
           { label: "Overdue Follow-ups", val: overdueFollowUps },
-          {
-            label: "Visits Scheduled",
-            val: leads.filter((l) => l.status === "VISIT_SCHEDULED").length,
-          },
-          {
-            label: "Negotiation",
-            val: leads.filter((l) => l.status === "NEGOTIATION").length,
-          },
-          {
-            label: "Completed",
-            val: leads.filter((l) => l.status === "TRANSACTION_COMPLETED").length,
-          },
+          { label: "Visits Scheduled", val: leads.filter((l) => l.status === "VISIT_SCHEDULED").length },
+          { label: "Negotiation", val: leads.filter((l) => l.status === "NEGOTIATION").length },
+          { label: "Completed", val: leads.filter((l) => l.status === "TRANSACTION_COMPLETED").length },
         ].map((k) => (
-          <Card key={k.label} className="p-4">
-            <div className="text-xs text-muted-foreground">{k.label}</div>
-            <div className="text-2xl font-bold mt-1">{k.val}</div>
+          <Card key={k.label} className="p-4 bg-card">
+            <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+              {k.label}
+            </div>
+            <div className="font-serif text-3xl font-semibold text-bhumi-900 mt-1">{k.val}</div>
           </Card>
         ))}
       </div>
 
       {msg && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4" />
+        <div className="rounded-[4px] border border-bhumi-200 bg-bhumi-50 p-3.5 text-sm text-bhumi-900 flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-bhumi-600" />
           {msg}
         </div>
       )}
@@ -255,28 +255,30 @@ export default function SalesDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>
-            <CardTitle className="text-lg">My Lead Queue</CardTitle>
+            <CardTitle className="text-2xl">My Lead Queue</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5 max-h-[680px] overflow-y-auto">
             {visibleLeads.map((l) => (
               <div
                 key={l.id}
                 onClick={() => setSelectedId(l.id)}
-                className={`cursor-pointer rounded-lg border p-3 text-sm ${
-                  selectedId === l.id ? "border-primary bg-accent/60" : "hover:bg-muted/40"
+                className={`cursor-pointer rounded-[4px] border p-3.5 text-sm transition-colors ${
+                  selectedId === l.id
+                    ? "border-bhumi-700 bg-ivory-100"
+                    : "border-ivory-300 hover:bg-ivory-50"
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold">{l.lead_code}</span>
+                  <span className="font-semibold text-bhumi-900">{l.lead_code}</span>
                   <Badge variant={l.vertical === "swarna" ? "default" : "bhumi"}>
                     {l.status}
                   </Badge>
                 </div>
-                <div className="font-medium mt-1">{l.customer_name}</div>
+                <div className="font-medium text-bhumi-900 mt-1">{l.customer_name}</div>
                 <div className="text-xs text-muted-foreground">
                   {l.customer_phone} &middot; {l.city_name || "Odisha"}
                 </div>
-                <div className="text-xs mt-1 truncate">
+                <div className="text-xs mt-1 truncate text-foreground/80">
                   {l.product_name || l.property_title || l.shop_name}
                 </div>
               </div>
@@ -289,8 +291,8 @@ export default function SalesDashboardPage() {
 
         <Card className="lg:col-span-7">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <PhoneCall className="h-5 w-5 text-swarna-600" />
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <PhoneCall className="h-5 w-5 text-swarna-700" />
               {detail ? `${detail.lead.lead_code} — ${detail.lead.customer_name}` : "Lead Workspace"}
             </CardTitle>
             {detail && (
@@ -303,14 +305,14 @@ export default function SalesDashboardPage() {
           <CardContent className="space-y-6">
             {detail ? (
               <>
-                <form onSubmit={handleLeadUpdate} className="space-y-3 border-b pb-4">
+                <form onSubmit={handleLeadUpdate} className="space-y-3 border-b border-ivory-300 pb-5">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
-                      <Label className="text-xs">Stage / Status</Label>
+                      <Label>Stage / Status</Label>
                       <Select
                         value={nextStatus}
                         onChange={(e) => setNextStatus(e.target.value)}
-                        className="mt-1 h-9 text-xs"
+                        className="mt-1.5 h-9 text-xs"
                       >
                         {ALL_LEAD_STATUSES.map((st) => (
                           <option key={st} value={st}>
@@ -320,11 +322,11 @@ export default function SalesDashboardPage() {
                       </Select>
                     </div>
                     <div>
-                      <Label className="text-xs">Call Outcome</Label>
+                      <Label>Call Outcome</Label>
                       <Select
                         value={callOutcome}
                         onChange={(e) => setCallOutcome(e.target.value)}
-                        className="mt-1 h-9 text-xs"
+                        className="mt-1.5 h-9 text-xs"
                       >
                         <option value="connected">Connected</option>
                         <option value="no_answer">No Answer</option>
@@ -334,12 +336,12 @@ export default function SalesDashboardPage() {
                       </Select>
                     </div>
                     <div>
-                      <Label className="text-xs">Next Follow-Up</Label>
+                      <Label>Next Follow-Up</Label>
                       <Input
                         type="datetime-local"
                         value={followUpDate}
                         onChange={(e) => setFollowUpDate(e.target.value)}
-                        className="mt-1 h-9 text-xs"
+                        className="mt-1.5 h-9 text-xs"
                       />
                     </div>
                   </div>
@@ -354,8 +356,8 @@ export default function SalesDashboardPage() {
                 </form>
 
                 {/* Visit Coordination */}
-                <div className="space-y-3 border-b pb-4">
-                  <div className="font-semibold text-sm flex items-center gap-1.5">
+                <div className="space-y-3 border-b border-ivory-300 pb-5">
+                  <div className="font-semibold text-sm flex items-center gap-1.5 text-bhumi-900">
                     <CalendarCheck2 className="h-4 w-4 text-bhumi-600" />
                     Visits &amp; Appointments
                   </div>
@@ -397,7 +399,7 @@ export default function SalesDashboardPage() {
                     return (
                       <div
                         key={v.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded border p-2.5 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-ivory-300 p-2.5 text-xs"
                       >
                         <span>
                           {new Date(v.scheduled_at).toLocaleString("en-IN")} &middot;{" "}
@@ -407,7 +409,7 @@ export default function SalesDashboardPage() {
                           <Button
                             type="button"
                             size="sm"
-                            variant="bhumi"
+                            variant="default"
                             onClick={() =>
                               handleCompleteVisit(
                                 isSite ? "site_visit" : "showroom_appointment",
@@ -424,8 +426,10 @@ export default function SalesDashboardPage() {
                 </div>
 
                 {/* Submit Booking */}
-                <form onSubmit={handleSubmitBooking} className="space-y-2 border-b pb-4">
-                  <div className="font-semibold text-sm">Initiate Booking Request</div>
+                <form onSubmit={handleSubmitBooking} className="space-y-2.5 border-b border-ivory-300 pb-5">
+                  <div className="font-semibold text-sm text-bhumi-900">
+                    Initiate Booking Request
+                  </div>
                   <div className="grid gap-2 sm:grid-cols-3">
                     <Input
                       required
@@ -443,22 +447,25 @@ export default function SalesDashboardPage() {
                       className="sm:col-span-2 h-9 text-xs"
                     />
                   </div>
-                  <Button type="submit" size="sm" variant="bhumi">
+                  <Button type="submit" size="sm" variant="swarna">
                     Submit Booking Request
                   </Button>
                 </form>
 
                 {/* Private Internal Notes */}
                 <div className="space-y-2 text-xs">
-                  <div className="font-semibold uppercase text-muted-foreground">
+                  <div className="eyebrow-label text-bhumi-700">
                     Internal Notes &amp; Call History ({detail.notes.length})
                   </div>
                   {detail.notes.map((n) => (
-                    <div key={n.id} className="rounded border bg-amber-50/50 p-2.5">
-                      <div className="font-semibold">
+                    <div
+                      key={n.id}
+                      className="rounded-[4px] border border-swarna-200 bg-swarna-50/75 p-3"
+                    >
+                      <div className="font-semibold text-bhumi-900">
                         {n.author_name} {n.call_outcome ? `[${n.call_outcome}]` : ""}
                       </div>
-                      <p className="mt-0.5">{n.note_text}</p>
+                      <p className="mt-1">{n.note_text}</p>
                     </div>
                   ))}
                 </div>
@@ -469,6 +476,6 @@ export default function SalesDashboardPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </DashboardShell>
   );
 }

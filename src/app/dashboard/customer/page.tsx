@@ -12,6 +12,7 @@ import {
   Receipt,
   UserCheck,
 } from "lucide-react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -66,13 +67,11 @@ export default function CustomerDashboardPage() {
   } | null>(null);
   const [addresses, setAddresses] = useState<Array<Record<string, unknown>>>([]);
 
-  // Booking Request modal inline form
   const [bookingLeadId, setBookingLeadId] = useState<string | null>(null);
   const [bookingAmount, setBookingAmount] = useState("");
   const [bookingTerms, setBookingTerms] = useState("");
   const [bookingMsg, setBookingMsg] = useState<string | null>(null);
 
-  // Profile & address update
   const [phoneInput, setPhoneInput] = useState("");
   const [addrLabel, setAddrLabel] = useState("Home");
   const [addrLine, setAddrLine] = useState("");
@@ -195,8 +194,8 @@ export default function CustomerDashboardPage() {
 
   if (unauth) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
-        <h1 className="text-2xl font-bold">Customer Dashboard</h1>
+      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
+        <h1 className="font-editorial text-3xl font-semibold text-bhumi-900">Customer Dashboard</h1>
         <p className="text-sm text-muted-foreground">
           Sign in to track your Swarna &amp; Bhumi enquiries, visits, bookings, and favourites.
         </p>
@@ -208,31 +207,33 @@ export default function CustomerDashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Customer Portal</h1>
-          <p className="text-sm text-muted-foreground">
-            Welcome, {profile?.full_name || "Customer"} &middot; Track enquiries, visits, bookings,
-            and saved items.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" asChild>
+    <DashboardShell
+      eyebrow="Client Workspace"
+      title="Customer Portal"
+      subtitle={`Welcome, ${profile?.full_name || "Customer"} — Track enquiries, scheduled visits, bookings, and saved items.`}
+      badgeText="Verified Access"
+      actions={
+        <>
+          <Button variant="swarna" size="sm" asChild>
             <Link href="/swarna">Browse Gold</Link>
           </Button>
-          <Button variant="bhumi" size="sm" asChild>
+          <Button variant="outline" size="sm" asChild>
             <Link href="/bhumi">Browse Properties</Link>
           </Button>
-        </div>
-      </div>
-
+        </>
+      }
+      quickLinks={[
+        { href: "/dashboard/customer", label: "My Enquiries", active: true },
+        { href: "/compare", label: "Compare Workspace" },
+        { href: "/support", label: "Support Desk" },
+      ]}
+    >
       {/* Enquiries & Customer-Safe Milestone Tracker */}
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-6">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ClipboardList className="h-5 w-5 text-swarna-600" />
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <ClipboardList className="h-5 w-5 text-swarna-700" />
               My Enquiries &amp; Leads ({leads.length})
             </CardTitle>
             <CardDescription>
@@ -250,18 +251,23 @@ export default function CustomerDashboardPage() {
                 <div
                   key={l.id}
                   onClick={() => setSelectedLeadId(l.id)}
-                  className={`cursor-pointer rounded-lg border p-3.5 text-sm transition-colors ${
-                    selectedLeadId === l.id ? "border-primary bg-accent/60" : "hover:bg-muted/50"
+                  className={`cursor-pointer rounded-[4px] border p-4 text-sm transition-colors ${
+                    selectedLeadId === l.id
+                      ? "border-bhumi-700 bg-ivory-100"
+                      : "border-ivory-300 hover:bg-ivory-50"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold">{l.lead_code}</span>
+                    <span className="font-semibold text-bhumi-900">{l.lead_code}</span>
                     <Badge variant={l.vertical === "swarna" ? "default" : "bhumi"}>
                       {l.status.replaceAll("_", " ")}
                     </Badge>
                   </div>
-                  <div className="mt-1 font-medium">
-                    {l.product_name || l.property_title || l.shop_name || "General Brokerage Enquiry"}
+                  <div className="mt-1.5 font-serif text-lg font-semibold text-bhumi-900">
+                    {l.product_name ||
+                      l.property_title ||
+                      l.shop_name ||
+                      "General Brokerage Enquiry"}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground flex flex-wrap justify-between gap-2">
                     <span>
@@ -272,7 +278,7 @@ export default function CustomerDashboardPage() {
                   {!["BOOKING_CONFIRMED", "TRANSACTION_COMPLETED", "CANCELLED"].includes(
                     l.status
                   ) && (
-                    <div className="mt-2">
+                    <div className="mt-3">
                       <Button
                         type="button"
                         size="sm"
@@ -294,9 +300,9 @@ export default function CustomerDashboardPage() {
 
         <Card className="lg:col-span-6">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-2xl">
               <CalendarClock className="h-5 w-5 text-bhumi-600" />
-              Enquiry Progress &amp; Scheduled Visits
+              Enquiry Progress &amp; Visits
             </CardTitle>
             <CardDescription>
               Customer-visible milestones (internal brokerage notes remain private).
@@ -308,11 +314,12 @@ export default function CustomerDashboardPage() {
                 {(leadDetail.siteVisits.length > 0 ||
                   leadDetail.showroomAppointments.length > 0) && (
                   <div className="space-y-2">
-                    <div className="text-xs font-semibold uppercase text-muted-foreground">
-                      Visits &amp; Appointments
-                    </div>
+                    <div className="eyebrow-label text-bhumi-700">Visits &amp; Appointments</div>
                     {leadDetail.siteVisits.map((v) => (
-                      <div key={v.id} className="rounded-md border p-2.5 text-xs flex justify-between">
+                      <div
+                        key={v.id}
+                        className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3 text-xs flex justify-between"
+                      >
                         <span>
                           Site Visit: <strong>{v.property_title}</strong> (
                           {new Date(v.scheduled_at).toLocaleString("en-IN")})
@@ -321,7 +328,10 @@ export default function CustomerDashboardPage() {
                       </div>
                     ))}
                     {leadDetail.showroomAppointments.map((a) => (
-                      <div key={a.id} className="rounded-md border p-2.5 text-xs flex justify-between">
+                      <div
+                        key={a.id}
+                        className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3 text-xs flex justify-between"
+                      >
                         <span>
                           {a.appointment_type.replaceAll("_", " ")}: <strong>{a.shop_name}</strong>{" "}
                           ({new Date(a.scheduled_at).toLocaleString("en-IN")})
@@ -333,13 +343,14 @@ export default function CustomerDashboardPage() {
                 )}
 
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold uppercase text-muted-foreground">
-                    Timeline Updates
-                  </div>
+                  <div className="eyebrow-label text-bhumi-700">Timeline Updates</div>
                   {leadDetail.activities.map((act) => (
-                    <div key={act.id} className="flex items-start gap-2 text-xs border-l-2 border-primary pl-3 py-1">
+                    <div
+                      key={act.id}
+                      className="flex items-start gap-2 text-xs border-l-2 border-swarna-500 pl-3 py-1"
+                    >
                       <div>
-                        <div className="font-medium">{act.summary}</div>
+                        <div className="font-medium text-bhumi-900">{act.summary}</div>
                         <div className="text-muted-foreground">
                           {new Date(act.created_at).toLocaleString("en-IN")}
                         </div>
@@ -355,32 +366,34 @@ export default function CustomerDashboardPage() {
             {bookingLeadId && (
               <form
                 onSubmit={handleSubmitBookingRequest}
-                className="rounded-lg border border-bhumi-200 bg-bhumi-50/40 p-4 space-y-3"
+                className="rounded-[4px] border border-bhumi-200 bg-bhumi-50/70 p-4 space-y-3"
               >
-                <div className="font-semibold text-bhumi-900">Submit Booking Request</div>
+                <div className="font-serif text-lg font-semibold text-bhumi-900">
+                  Submit Booking Request
+                </div>
                 <div>
-                  <Label className="text-xs">Agreed / Quoted Amount (INR)</Label>
+                  <Label>Agreed / Quoted Amount (INR)</Label>
                   <Input
                     type="number"
                     required
                     value={bookingAmount}
                     onChange={(e) => setBookingAmount(e.target.value)}
                     placeholder="e.g. 2600000"
-                    className="mt-1 bg-card"
+                    className="mt-1"
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Requested Terms &amp; Notes</Label>
+                  <Label>Requested Terms &amp; Notes</Label>
                   <Textarea
                     required
                     value={bookingTerms}
                     onChange={(e) => setBookingTerms(e.target.value)}
                     placeholder="Specify negotiated rate, advance schedule, or delivery timeline..."
-                    className="mt-1 bg-card"
+                    className="mt-1"
                   />
                 </div>
                 <div className="flex gap-2">
-                  <Button type="submit" size="sm" variant="bhumi">
+                  <Button type="submit" size="sm">
                     Submit Booking Request
                   </Button>
                   <Button
@@ -395,7 +408,7 @@ export default function CustomerDashboardPage() {
               </form>
             )}
             {bookingMsg && (
-              <p className="text-xs font-medium text-emerald-700 flex items-center gap-1">
+              <p className="text-xs font-medium text-bhumi-700 flex items-center gap-1">
                 <CheckCircle2 className="h-4 w-4" />
                 {bookingMsg}
               </p>
@@ -407,8 +420,8 @@ export default function CustomerDashboardPage() {
       {/* Bookings & Transactions */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Receipt className="h-5 w-5 text-swarna-600" />
+          <CardTitle className="flex items-center gap-2 text-2xl">
+            <Receipt className="h-5 w-5 text-swarna-700" />
             Bookings &amp; Transaction Tracking
           </CardTitle>
           <CardDescription>
@@ -423,20 +436,20 @@ export default function CustomerDashboardPage() {
             bookings.map((b) => (
               <div
                 key={String(b.id)}
-                className="rounded-lg border p-3.5 text-sm flex flex-wrap items-center justify-between gap-3"
+                className="rounded-[4px] border border-ivory-300 bg-ivory-50/50 p-4 text-sm flex flex-wrap items-center justify-between gap-3"
               >
                 <div>
-                  <div className="font-semibold">
+                  <div className="font-semibold text-bhumi-900">
                     {String(b.request_code)}{" "}
                     {b.booking_code ? `→ Booking ${String(b.booking_code)}` : ""}
                   </div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-xs text-muted-foreground mt-0.5">
                     {String(b.product_name || b.property_title || "Listing")} &middot;{" "}
                     {String(b.partner_name)} &middot; Quoted{" "}
                     {formatInr(Number(b.agreed_amount_inr || b.quoted_amount_inr))}
                   </div>
                   {Boolean(b.seller_invoice_no || b.agreement_ref || b.registration_ref) && (
-                    <div className="text-xs text-emerald-800 mt-1">
+                    <div className="text-xs text-bhumi-700 mt-1">
                       Refs: {b.seller_invoice_no ? `Invoice ${String(b.seller_invoice_no)} ` : ""}
                       {b.agreement_ref ? `Agreement ${String(b.agreement_ref)} ` : ""}
                       {b.registration_ref ? `Reg ${String(b.registration_ref)}` : ""}
@@ -461,7 +474,7 @@ export default function CustomerDashboardPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 text-xl">
               <Heart className="h-4 w-4 text-red-500" />
               Saved Favourites &amp; Recent
             </CardTitle>
@@ -476,7 +489,7 @@ export default function CustomerDashboardPage() {
                   <Link
                     key={String(p.favourite_id)}
                     href={`/swarna/${p.slug}`}
-                    className="block py-1 hover:underline font-medium"
+                    className="block py-1 hover:underline font-medium text-bhumi-900"
                   >
                     {String(p.name)} ({String(p.purity)})
                   </Link>
@@ -492,7 +505,7 @@ export default function CustomerDashboardPage() {
                   <Link
                     key={String(p.favourite_id)}
                     href={`/bhumi/${p.slug}`}
-                    className="block py-1 hover:underline font-medium"
+                    className="block py-1 hover:underline font-medium text-bhumi-900"
                   >
                     {String(p.title)} ({formatInr(Number(p.total_price_inr))})
                   </Link>
@@ -500,7 +513,7 @@ export default function CustomerDashboardPage() {
               )}
             </div>
             {recent.length > 0 && (
-              <div className="border-t pt-2">
+              <div className="border-t border-ivory-300 pt-2">
                 <div className="font-semibold text-muted-foreground mb-1">Recently Viewed</div>
                 {recent.slice(0, 4).map((r, idx) => (
                   <Link
@@ -510,7 +523,7 @@ export default function CustomerDashboardPage() {
                         ? `/swarna/${r.slug}`
                         : `/bhumi/${r.slug}`
                     }
-                    className="block py-0.5 text-muted-foreground hover:text-foreground truncate"
+                    className="block py-0.5 text-muted-foreground hover:text-bhumi-900 truncate"
                   >
                     {String(r.title)}
                   </Link>
@@ -522,8 +535,8 @@ export default function CustomerDashboardPage() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Bell className="h-4 w-4 text-swarna-600" />
+            <CardTitle className="flex items-center gap-2 text-xl">
+              <Bell className="h-4 w-4 text-swarna-700" />
               Notifications
             </CardTitle>
             {notifications.some((n) => !n.is_read) && (
@@ -539,10 +552,12 @@ export default function CustomerDashboardPage() {
               notifications.map((n) => (
                 <div
                   key={String(n.id)}
-                  className={`rounded-md border p-2.5 ${n.is_read ? "opacity-75" : "bg-accent/50"}`}
+                  className={`rounded-[4px] border border-ivory-300 p-3 ${
+                    n.is_read ? "opacity-75" : "bg-swarna-50/60"
+                  }`}
                 >
-                  <div className="font-semibold">{String(n.title)}</div>
-                  <div className="text-muted-foreground">{String(n.body)}</div>
+                  <div className="font-semibold text-bhumi-900">{String(n.title)}</div>
+                  <div className="text-muted-foreground mt-0.5">{String(n.body)}</div>
                 </div>
               ))
             )}
@@ -551,15 +566,15 @@ export default function CustomerDashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
+            <CardTitle className="flex items-center gap-2 text-xl">
               <UserCheck className="h-4 w-4 text-bhumi-600" />
-              Profile &amp; Saved Addresses
+              Profile &amp; Addresses
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-xs">
             <form onSubmit={handleSaveAddress} className="space-y-2.5">
               <div>
-                <Label className="text-xs">Phone</Label>
+                <Label>Phone</Label>
                 <Input
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
@@ -567,7 +582,7 @@ export default function CustomerDashboardPage() {
                 />
               </div>
               <div>
-                <Label className="text-xs">Add Address ({addrLabel})</Label>
+                <Label>Add Address ({addrLabel})</Label>
                 <div className="flex gap-1.5 mt-1">
                   <Input
                     value={addrLabel}
@@ -592,7 +607,7 @@ export default function CustomerDashboardPage() {
               <Button type="submit" size="sm" variant="outline" className="w-full">
                 Save Profile &amp; Address
               </Button>
-              {profileMsg && <p className="text-emerald-700">{profileMsg}</p>}
+              {profileMsg && <p className="text-bhumi-700 font-medium">{profileMsg}</p>}
             </form>
             {addresses.map((a) => (
               <div key={String(a.id)} className="flex items-start gap-1.5 text-muted-foreground">
@@ -606,6 +621,6 @@ export default function CustomerDashboardPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </DashboardShell>
   );
 }

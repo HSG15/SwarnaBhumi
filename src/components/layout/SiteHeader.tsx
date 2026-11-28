@@ -3,18 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  Building2,
-  Coins,
-  LayoutDashboard,
-  LogIn,
-  LogOut,
-  Menu,
-  Scale,
-  ShieldCheck,
-  UserCircle2,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, LayoutDashboard, LogOut, Menu, UserCircle2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SessionUser } from "@/lib/types/domain";
 import { cn } from "@/lib/utils";
@@ -49,32 +38,34 @@ export function SiteHeader({ initialUser }: { initialUser: SessionUser | null })
 
   const navItems = [
     { href: "/", label: "Home" },
-    { href: "/swarna", label: "Swarna (Gold)", icon: Coins },
-    { href: "/bhumi", label: "Bhumi (Real Estate)", icon: Building2 },
-    { href: "/compare", label: "Compare", icon: Scale },
-    { href: "/partner/apply", label: "Partner With Us", icon: ShieldCheck },
+    { href: "/swarna", label: "Swarna" },
+    { href: "/bhumi", label: "Bhumi" },
+    { href: "/compare", label: "Compare" },
+    { href: "/partner/apply", label: "Partner With Us" },
   ];
 
   const dash = user ? getDashboardRouteForUser(user) : null;
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-swarna-500 to-bhumi-600 text-white font-bold text-sm shadow-sm">
-            SB
+    <header className="sticky top-0 z-40 border-b border-ivory-300/80 bg-ivory-100/95 backdrop-blur-md">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="group flex items-center gap-3">
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-full border border-swarna-400/70 bg-card transition-colors group-hover:border-swarna-600">
+            <span className="font-serif text-lg font-semibold tracking-tight text-bhumi-700">
+              SB
+            </span>
           </div>
           <div>
-            <span className="block text-base font-bold tracking-tight text-foreground leading-none">
-              Swarna<span className="text-bhumi-600">Bhumi</span>
+            <span className="block font-serif text-xl font-semibold tracking-[-0.01em] text-bhumi-900 leading-none">
+              swarna<span className="text-swarna-700">bhumi</span>.
             </span>
-            <span className="block text-[10px] font-medium uppercase tracking-wider text-muted-foreground mt-0.5">
-              Odisha Gold &amp; Realty Brokerage
+            <span className="block text-[9px] font-medium uppercase tracking-[0.22em] text-muted-foreground mt-1">
+              Compare With Confidence
             </span>
           </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-1" aria-label="Primary">
+        <nav className="hidden md:flex items-center gap-7" aria-label="Primary">
           {navItems.map((item) => {
             const active =
               item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
@@ -83,47 +74,53 @@ export function SiteHeader({ initialUser }: { initialUser: SessionUser | null })
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "relative py-1.5 text-sm font-medium transition-colors",
                   active
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "text-swarna-700"
+                    : "text-foreground/75 hover:text-bhumi-900"
                 )}
               >
                 {item.label}
+                {active && (
+                  <span className="absolute inset-x-0 -bottom-0.5 h-[1.5px] bg-swarna-500" />
+                )}
               </Link>
             );
           })}
         </nav>
 
-        <div className="hidden md:flex items-center gap-2.5">
+        <div className="hidden md:flex items-center gap-3">
           {user && dash ? (
             <>
               <Button variant="outline" size="sm" asChild>
                 <Link href={dash.href}>
-                  <LayoutDashboard className="h-4 w-4" />
+                  <LayoutDashboard className="h-3.5 w-3.5" />
                   {dash.label}
                 </Link>
               </Button>
               <Button variant="ghost" size="sm" asChild>
                 <Link href="/dashboard/customer">
-                  <UserCircle2 className="h-4 w-4" />
-                  <span className="max-w-[120px] truncate">{user.fullName.split(" ")[0]}</span>
+                  <UserCircle2 className="h-3.5 w-3.5" />
+                  <span className="max-w-[110px] truncate">{user.fullName.split(" ")[0]}</span>
                 </Link>
               </Button>
               <Button variant="ghost" size="sm" onClick={handleLogout} title="Sign out">
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5" />
               </Button>
             </>
           ) : (
             <>
-              <Button variant="ghost" size="sm" asChild>
+              <Link
+                href="/register"
+                className="px-2 py-1.5 text-sm font-medium text-foreground/75 hover:text-bhumi-900 transition-colors"
+              >
+                Create Account
+              </Link>
+              <Button size="sm" asChild className="px-4">
                 <Link href="/login">
-                  <LogIn className="h-4 w-4" />
                   Sign In
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </Link>
-              </Button>
-              <Button size="sm" asChild>
-                <Link href="/register">Create Account</Link>
               </Button>
             </>
           )}
@@ -131,7 +128,7 @@ export function SiteHeader({ initialUser }: { initialUser: SessionUser | null })
 
         <button
           type="button"
-          className="md:hidden rounded-md p-2 text-foreground hover:bg-muted"
+          className="md:hidden rounded-[4px] p-2 text-foreground hover:bg-ivory-200"
           aria-label="Toggle Menu"
           onClick={() => setMobileOpen((prev) => !prev)}
         >
@@ -140,18 +137,18 @@ export function SiteHeader({ initialUser }: { initialUser: SessionUser | null })
       </div>
 
       {mobileOpen && (
-        <div className="border-t bg-card px-4 py-4 md:hidden space-y-2">
+        <div className="border-t border-ivory-300 bg-ivory-50 px-4 py-5 md:hidden space-y-2">
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               onClick={() => setMobileOpen(false)}
-              className="block rounded-md px-3 py-2 text-sm font-medium hover:bg-muted"
+              className="block rounded-[4px] px-3 py-2.5 text-sm font-medium text-foreground hover:bg-ivory-200"
             >
               {item.label}
             </Link>
           ))}
-          <div className="pt-2 border-t flex flex-col gap-2">
+          <div className="pt-3 border-t border-ivory-300 flex flex-col gap-2">
             {user && dash ? (
               <>
                 <Button asChild size="sm" onClick={() => setMobileOpen(false)}>
@@ -171,10 +168,13 @@ export function SiteHeader({ initialUser }: { initialUser: SessionUser | null })
             ) : (
               <>
                 <Button asChild variant="outline" size="sm" onClick={() => setMobileOpen(false)}>
-                  <Link href="/login">Sign In</Link>
+                  <Link href="/register">Create Account</Link>
                 </Button>
                 <Button asChild size="sm" onClick={() => setMobileOpen(false)}>
-                  <Link href="/register">Create Account</Link>
+                  <Link href="/login">
+                    Sign In
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
                 </Button>
               </>
             )}

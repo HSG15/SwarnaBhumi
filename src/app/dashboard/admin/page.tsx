@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -67,7 +68,6 @@ export default function AdminDashboardPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
 
-  // Forms
   const [assignLeadId, setAssignLeadId] = useState("");
   const [assignRepId, setAssignRepId] = useState("");
   const [assignReason, setAssignReason] = useState("");
@@ -335,9 +335,9 @@ export default function AdminDashboardPage() {
 
   if (unauth) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
+      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
         <ShieldAlert className="mx-auto h-10 w-10 text-destructive" />
-        <h1 className="text-2xl font-bold">Platform Admin Console</h1>
+        <h1 className="font-editorial text-3xl font-semibold">Platform Admin Console</h1>
         <p className="text-sm text-muted-foreground">Administrator role required.</p>
         <Button asChild>
           <Link href="/login">Sign In as Admin</Link>
@@ -349,37 +349,34 @@ export default function AdminDashboardPage() {
   const s = overview?.summary ?? {};
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">SwarnaBhumi Admin Console</h1>
-          <p className="text-sm text-muted-foreground">
-            Central CRM, Partner &amp; Compliance Approvals, Gold Rates, Revenue &amp; Governance.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {[
-            { id: "crm", label: "CRM & Leads" },
-            { id: "approvals", label: "Approvals & RERA" },
-            { id: "rates", label: "Gold Rates" },
-            { id: "commissions", label: "Bookings & Revenue" },
-            { id: "geography", label: "Geography & Team" },
-            { id: "governance", label: "Users, Support & Audit" },
-          ].map((t) => (
-            <Button
-              key={t.id}
-              size="sm"
-              variant={tab === t.id ? "default" : "outline"}
-              onClick={() => setTab(t.id as AdminTab)}
-            >
-              {t.label}
-            </Button>
-          ))}
-        </div>
+    <DashboardShell
+      eyebrow="Executive Control Plane"
+      title="SwarnaBhumi Admin Console"
+      subtitle="Central CRM, Partner & Compliance Approvals, Gold Rates, Revenue & Governance."
+      badgeText="Administrator"
+    >
+      {/* Clean Enterprise Tab Strip */}
+      <div className="border-b border-ivory-300 flex flex-wrap gap-2 pb-4">
+        {[
+          { id: "crm", label: "CRM & Leads" },
+          { id: "approvals", label: "Approvals & RERA" },
+          { id: "rates", label: "Gold Rates" },
+          { id: "commissions", label: "Bookings & Revenue" },
+          { id: "geography", label: "Geography & Team" },
+          { id: "governance", label: "Users, Support & Audit" },
+        ].map((t) => (
+          <Button
+            key={t.id}
+            size="sm"
+            variant={tab === t.id ? "default" : "outline"}
+            onClick={() => setTab(t.id as AdminTab)}
+          >
+            {t.label}
+          </Button>
+        ))}
       </div>
-
       {/* Executive KPI Strip */}
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: "Total Leads", val: s.total_leads ?? "0" },
           { label: "Unassigned Leads", val: s.unassigned_leads ?? "0" },
@@ -392,20 +389,22 @@ export default function AdminDashboardPage() {
           },
         ].map((kpi) => (
           <Card key={kpi.label} className="p-4">
-            <div className="text-xs text-muted-foreground">{kpi.label}</div>
-            <div className="text-xl font-bold mt-1">{kpi.val}</div>
+            <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+              {kpi.label}
+            </div>
+            <div className="font-serif text-2xl font-semibold text-bhumi-900 mt-1">{kpi.val}</div>
           </Card>
         ))}
       </div>
 
       {msg && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4" />
+        <div className="rounded-[4px] border border-bhumi-200 bg-bhumi-50 p-3.5 text-sm text-bhumi-900 flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 text-bhumi-600" />
           {msg}
         </div>
       )}
       {errMsg && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <div className="rounded-[4px] border border-red-200 bg-red-50 p-3.5 text-sm text-red-800">
           {errMsg}
         </div>
       )}
@@ -415,16 +414,16 @@ export default function AdminDashboardPage() {
           <div className="grid gap-6 lg:grid-cols-12">
             <Card className="lg:col-span-7">
               <CardHeader>
-                <CardTitle className="text-lg">CRM Pipeline Funnel</CardTitle>
+                <CardTitle className="text-2xl">CRM Pipeline Funnel</CardTitle>
               </CardHeader>
               <CardContent className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={overview?.statusFunnel ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="status" tick={{ fontSize: 10 }} />
-                    <YAxis allowDecimals={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E1D1" />
+                    <XAxis dataKey="status" tick={{ fontSize: 10, fill: "#5F6660" }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#5F6660" }} />
                     <Tooltip />
-                    <Bar dataKey="count" fill="#C6922C" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="count" fill="#1B4432" radius={[3, 3, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -432,16 +431,16 @@ export default function AdminDashboardPage() {
 
             <Card className="lg:col-span-5">
               <CardHeader>
-                <CardTitle className="text-lg">Manual Lead Assignment / Override</CardTitle>
+                <CardTitle className="text-2xl">Manual Lead Assignment / Override</CardTitle>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleAssignLead} className="space-y-3">
                   <div>
-                    <Label className="text-xs">Select Lead</Label>
+                    <Label>Select Lead</Label>
                     <Select
                       value={assignLeadId}
                       onChange={(e) => setAssignLeadId(e.target.value)}
-                      className="mt-1"
+                      className="mt-1.5"
                     >
                       {leads.map((l) => (
                         <option key={String(l.id)} value={String(l.id)}>
@@ -452,28 +451,29 @@ export default function AdminDashboardPage() {
                     </Select>
                   </div>
                   <div>
-                    <Label className="text-xs">Assign Sales Representative</Label>
+                    <Label>Assign Sales Representative</Label>
                     <Select
                       value={assignRepId}
                       onChange={(e) => setAssignRepId(e.target.value)}
-                      className="mt-1"
+                      className="mt-1.5"
                     >
                       <option value="">Keep Unassigned</option>
                       {reps.map((r) => (
                         <option key={String(r.id)} value={String(r.id)}>
-                          {String(r.full_name)} ({String(r.active_leads)}/{String(r.max_active_leads)})
+                          {String(r.full_name)} ({String(r.active_leads)}/
+                          {String(r.max_active_leads)})
                         </option>
                       ))}
                     </Select>
                   </div>
                   <div>
-                    <Label className="text-xs">Assignment / Override Reason</Label>
+                    <Label>Assignment / Override Reason</Label>
                     <Input
                       required
                       value={assignReason}
                       onChange={(e) => setAssignReason(e.target.value)}
                       placeholder="Mandatory audit reason"
-                      className="mt-1"
+                      className="mt-1.5"
                     />
                   </div>
                   <Button type="submit" className="w-full">
@@ -486,29 +486,29 @@ export default function AdminDashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">All Central CRM Leads ({leads.length})</CardTitle>
+              <CardTitle className="text-2xl">All Central CRM Leads ({leads.length})</CardTitle>
             </CardHeader>
             <CardContent className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="p-2">Code</th>
-                    <th className="p-2">Customer</th>
-                    <th className="p-2">Vertical</th>
-                    <th className="p-2">City</th>
-                    <th className="p-2">Rep</th>
-                    <th className="p-2">Status</th>
+                  <tr className="border-b border-ivory-300 text-left text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                    <th className="p-3">Code</th>
+                    <th className="p-3">Customer</th>
+                    <th className="p-3">Vertical</th>
+                    <th className="p-3">City</th>
+                    <th className="p-3">Rep</th>
+                    <th className="p-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-ivory-300/70">
                   {leads.map((l) => (
                     <tr key={String(l.id)}>
-                      <td className="p-2 font-semibold">{String(l.lead_code)}</td>
-                      <td className="p-2">{String(l.customer_name)}</td>
-                      <td className="p-2 uppercase">{String(l.vertical)}</td>
-                      <td className="p-2">{String(l.city_name || "—")}</td>
-                      <td className="p-2">{String(l.assigned_rep_name || "UNASSIGNED")}</td>
-                      <td className="p-2">
+                      <td className="p-3 font-semibold text-bhumi-900">{String(l.lead_code)}</td>
+                      <td className="p-3">{String(l.customer_name)}</td>
+                      <td className="p-3 uppercase">{String(l.vertical)}</td>
+                      <td className="p-3">{String(l.city_name || "—")}</td>
+                      <td className="p-3">{String(l.assigned_rep_name || "UNASSIGNED")}</td>
+                      <td className="p-3">
                         <Badge variant="outline">{String(l.status)}</Badge>
                       </td>
                     </tr>
@@ -524,8 +524,8 @@ export default function AdminDashboardPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <ShieldCheck className="h-5 w-5 text-swarna-600" />
+              <CardTitle className="flex items-center gap-2 text-2xl">
+                <ShieldCheck className="h-5 w-5 text-swarna-700" />
                 Partner Onboarding &amp; Compliance Approvals
               </CardTitle>
             </CardHeader>
@@ -533,14 +533,14 @@ export default function AdminDashboardPage() {
               {(overview?.partnerPerformance ?? []).map((pp) => (
                 <div
                   key={String(pp.id)}
-                  className="rounded-lg border p-3.5 flex flex-wrap items-center justify-between gap-3"
+                  className="rounded-[4px] border border-ivory-300 bg-ivory-50/50 p-4 flex flex-wrap items-center justify-between gap-3"
                 >
                   <div>
-                    <div className="font-semibold">
+                    <div className="font-semibold text-bhumi-900 flex items-center gap-2">
                       {String(pp.business_name)}{" "}
                       <Badge variant="outline">{String(pp.partner_type)}</Badge>
                     </div>
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-xs text-muted-foreground mt-0.5">
                       Status: <strong>{String(pp.approval_status)}</strong> &middot; Badge:{" "}
                       {String(pp.verification_badge)} &middot;{" "}
                       {pp.rera_registration_no
@@ -553,7 +553,6 @@ export default function AdminDashboardPage() {
                   <div className="flex gap-2">
                     <Button
                       size="sm"
-                      variant="bhumi"
                       onClick={() => handlePartnerReview(String(pp.id), "approved")}
                     >
                       Approve
@@ -573,25 +572,23 @@ export default function AdminDashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Listing Verification (RERA &amp; BIS Gate)</CardTitle>
+              <CardTitle className="text-2xl">Listing Verification (RERA &amp; BIS Gate)</CardTitle>
               <CardDescription>
                 RERA-applicable Bhumi properties cannot be published without valid RERA or statutory
                 exemption notes.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4 text-sm">
+            <CardContent className="space-y-5 text-sm">
               <div>
-                <div className="font-semibold text-xs uppercase text-muted-foreground mb-2">
-                  Bhumi Properties
-                </div>
+                <div className="eyebrow-label text-bhumi-700 mb-2">Bhumi Properties</div>
                 <div className="space-y-2">
                   {(overview?.pendingListings.properties ?? []).map((pr) => (
                     <div
                       key={String(pr.id)}
-                      className="rounded border p-3 flex flex-wrap items-center justify-between gap-2"
+                      className="rounded-[4px] border border-ivory-300 p-3.5 flex flex-wrap items-center justify-between gap-2"
                     >
                       <div>
-                        <div className="font-semibold">{String(pr.title)}</div>
+                        <div className="font-semibold text-bhumi-900">{String(pr.title)}</div>
                         <div className="text-xs text-muted-foreground">
                           {String(pr.partner_name)} &middot; Status:{" "}
                           <strong>{String(pr.listing_status)}</strong> &middot; Docs:{" "}
@@ -601,7 +598,6 @@ export default function AdminDashboardPage() {
                       <div className="flex gap-2">
                         <Button
                           size="sm"
-                          variant="bhumi"
                           onClick={() => handleListingReview("property", String(pr.id), "approved")}
                         >
                           Publish / Approve
@@ -620,17 +616,17 @@ export default function AdminDashboardPage() {
               </div>
 
               <div>
-                <div className="font-semibold text-xs uppercase text-muted-foreground mb-2">
+                <div className="eyebrow-label text-swarna-700 mb-2">
                   Swarna Showrooms &amp; Jewellery
                 </div>
                 <div className="space-y-2">
                   {(overview?.pendingListings.products ?? []).map((jp) => (
                     <div
                       key={String(jp.id)}
-                      className="rounded border p-3 flex flex-wrap items-center justify-between gap-2"
+                      className="rounded-[4px] border border-ivory-300 p-3.5 flex flex-wrap items-center justify-between gap-2"
                     >
                       <div>
-                        <div className="font-semibold">
+                        <div className="font-semibold text-bhumi-900">
                           {String(jp.name)} ({String(jp.purity)})
                         </div>
                         <div className="text-xs text-muted-foreground">
@@ -641,6 +637,7 @@ export default function AdminDashboardPage() {
                       <div className="flex gap-2">
                         <Button
                           size="sm"
+                          variant="swarna"
                           onClick={() =>
                             handleListingReview("jewellery_product", String(jp.id), "approved")
                           }
@@ -669,8 +666,8 @@ export default function AdminDashboardPage() {
       {tab === "rates" && (
         <Card className="max-w-xl">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Coins className="h-5 w-5 text-swarna-600" />
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <Coins className="h-5 w-5 text-swarna-700" />
               Publish Odisha Gold Market Reference Rates
             </CardTitle>
             <CardDescription>
@@ -682,169 +679,180 @@ export default function AdminDashboardPage() {
             <form onSubmit={handleUpdateGoldRates} className="space-y-4">
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <Label className="text-xs">24K (₹/g)</Label>
+                  <Label>24K (₹/g)</Label>
                   <Input
                     type="number"
                     required
                     value={rate24}
                     onChange={(e) => setRate24(e.target.value)}
-                    className="mt-1"
+                    className="mt-1.5"
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">22K (₹/g)</Label>
+                  <Label>22K (₹/g)</Label>
                   <Input
                     type="number"
                     required
                     value={rate22}
                     onChange={(e) => setRate22(e.target.value)}
-                    className="mt-1"
+                    className="mt-1.5"
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">18K (₹/g)</Label>
+                  <Label>18K (₹/g)</Label>
                   <Input
                     type="number"
                     required
                     value={rate18}
                     onChange={(e) => setRate18(e.target.value)}
-                    className="mt-1"
+                    className="mt-1.5"
                   />
                 </div>
               </div>
               <div>
-                <Label className="text-xs">Rate Source Label</Label>
+                <Label>Rate Source Label</Label>
                 <Input
                   required
                   value={rateSource}
                   onChange={(e) => setRateSource(e.target.value)}
-                  className="mt-1"
+                  className="mt-1.5"
                 />
               </div>
-              <Button type="submit">Publish Updated Rates</Button>
+              <Button type="submit" variant="swarna">
+                Publish Updated Rates
+              </Button>
             </form>
           </CardContent>
         </Card>
       )}
 
       {tab === "commissions" && (
-        <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <Card className="lg:col-span-5">
-              <CardHeader>
-                <CardTitle className="text-lg">Create Commission Rule</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleCreateCommissionRule} className="space-y-3">
-                  <Input
-                    required
-                    value={newComName}
-                    onChange={(e) => setNewComName(e.target.value)}
-                    placeholder="Rule Name (e.g. Bhubaneswar Plot Brokerage)"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <Select value={newComVert} onChange={(e) => setNewComVert(e.target.value)}>
-                      <option value="bhumi">Bhumi</option>
-                      <option value="swarna">Swarna</option>
-                    </Select>
-                    <Select value={newComType} onChange={(e) => setNewComType(e.target.value)}>
-                      <option value="percentage">Percentage</option>
-                      <option value="fixed">Fixed</option>
-                      <option value="hybrid">Hybrid</option>
-                    </Select>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input
-                      type="number"
-                      step="0.05"
-                      value={newComPct}
-                      onChange={(e) => setNewComPct(e.target.value)}
-                      placeholder="Rate %"
-                    />
-                    <Input
-                      type="number"
-                      value={newComFixed}
-                      onChange={(e) => setNewComFixed(e.target.value)}
-                      placeholder="Fixed ₹"
-                    />
-                  </div>
-                  <Button type="submit" size="sm">
-                    Save Commission Rule
-                  </Button>
-                </form>
-
-                <div className="mt-4 pt-4 border-t space-y-1.5 text-xs">
-                  <div className="font-semibold">Configured Rules ({commRules.length})</div>
-                  {commRules.map((cr) => (
-                    <div key={String(cr.id)} className="rounded border p-2 flex justify-between">
-                      <span>{String(cr.rule_name)}</span>
-                      <span className="font-medium">
-                        {String(cr.rate_pct)}% + {formatInr(Number(cr.fixed_amount_inr))}
-                      </span>
-                    </div>
-                  ))}
+        <div className="grid gap-6 lg:grid-cols-12">
+          <Card className="lg:col-span-5">
+            <CardHeader>
+              <CardTitle className="text-2xl">Create Commission Rule</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleCreateCommissionRule} className="space-y-3">
+                <Input
+                  required
+                  value={newComName}
+                  onChange={(e) => setNewComName(e.target.value)}
+                  placeholder="Rule Name (e.g. Bhubaneswar Plot Brokerage)"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <Select value={newComVert} onChange={(e) => setNewComVert(e.target.value)}>
+                    <option value="bhumi">Bhumi</option>
+                    <option value="swarna">Swarna</option>
+                  </Select>
+                  <Select value={newComType} onChange={(e) => setNewComType(e.target.value)}>
+                    <option value="percentage">Percentage</option>
+                    <option value="fixed">Fixed</option>
+                    <option value="hybrid">Hybrid</option>
+                  </Select>
                 </div>
-              </CardContent>
-            </Card>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    type="number"
+                    step="0.05"
+                    value={newComPct}
+                    onChange={(e) => setNewComPct(e.target.value)}
+                    placeholder="Rate %"
+                  />
+                  <Input
+                    type="number"
+                    value={newComFixed}
+                    onChange={(e) => setNewComFixed(e.target.value)}
+                    placeholder="Fixed ₹"
+                  />
+                </div>
+                <Button type="submit" size="sm">
+                  Save Commission Rule
+                </Button>
+              </form>
 
-            <Card className="lg:col-span-7">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <FileSpreadsheet className="h-5 w-5 text-swarna-600" />
-                  Commission Ledger &amp; Settlements ({commRecords.length})
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3 text-xs">
-                {commRecords.map((rec) => (
+              <div className="mt-4 pt-4 border-t border-ivory-300 space-y-1.5 text-xs">
+                <div className="eyebrow-label text-bhumi-700">
+                  Configured Rules ({commRules.length})
+                </div>
+                {commRules.map((cr) => (
                   <div
-                    key={String(rec.id)}
-                    className="rounded-lg border p-3 flex flex-wrap items-center justify-between gap-2"
+                    key={String(cr.id)}
+                    className="rounded-[4px] border border-ivory-300 p-2.5 flex justify-between"
                   >
-                    <div>
-                      <div className="font-semibold text-sm">
-                        {String(rec.commission_code)} &middot; {String(rec.partner_name)}
-                      </div>
-                      <div className="text-muted-foreground">
-                        Booking {String(rec.booking_code)} &middot; Payable{" "}
-                        {formatInr(Number(rec.payable_amount_inr))} &middot; Received{" "}
-                        {formatInr(Number(rec.received_amount_inr))}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={rec.status === "settled" ? "success" : "warning"}>
-                        {String(rec.status)}
-                      </Badge>
-                      {rec.status === "payable" && (
-                        <Button
-                          size="sm"
-                          onClick={() => handleSettleCommission(String(rec.id))}
-                        >
-                          Record Settlement
-                        </Button>
-                      )}
-                    </div>
+                    <span>{String(cr.rule_name)}</span>
+                    <span className="font-medium">
+                      {String(cr.rate_pct)}% + {formatInr(Number(cr.fixed_amount_inr))}
+                    </span>
                   </div>
                 ))}
-                {commRecords.length === 0 && (
-                  <p className="text-muted-foreground">
-                    Complete a booking transaction to generate commission records.
-                  </p>
-                )}
+              </div>
+            </CardContent>
+          </Card>
 
-                <div className="pt-3 border-t space-y-2">
-                  <div className="font-semibold">Recent Bookings ({bookings.length})</div>
-                  {bookings.slice(0, 5).map((b) => (
-                    <div key={String(b.id)} className="flex justify-between border rounded p-2">
-                      <span>
-                        {String(b.request_code)} ({String(b.customer_name)})
-                      </span>
-                      <span>{String(b.workflow_stage || b.status)}</span>
+          <Card className="lg:col-span-7">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-2xl">
+                <FileSpreadsheet className="h-5 w-5 text-swarna-700" />
+                Commission Ledger &amp; Settlements ({commRecords.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-xs">
+              {commRecords.map((rec) => (
+                <div
+                  key={String(rec.id)}
+                  className="rounded-[4px] border border-ivory-300 bg-ivory-50/50 p-3.5 flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div>
+                    <div className="font-semibold text-sm text-bhumi-900">
+                      {String(rec.commission_code)} &middot; {String(rec.partner_name)}
                     </div>
-                  ))}
+                    <div className="text-muted-foreground">
+                      Booking {String(rec.booking_code)} &middot; Payable{" "}
+                      {formatInr(Number(rec.payable_amount_inr))} &middot; Received{" "}
+                      {formatInr(Number(rec.received_amount_inr))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={rec.status === "settled" ? "success" : "warning"}>
+                      {String(rec.status)}
+                    </Badge>
+                    {rec.status === "payable" && (
+                      <Button
+                        size="sm"
+                        variant="swarna"
+                        onClick={() => handleSettleCommission(String(rec.id))}
+                      >
+                        Record Settlement
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              ))}
+              {commRecords.length === 0 && (
+                <p className="text-muted-foreground">
+                  Complete a booking transaction to generate commission records.
+                </p>
+              )}
+
+              <div className="pt-3 border-t border-ivory-300 space-y-2">
+                <div className="eyebrow-label text-bhumi-700">
+                  Recent Bookings ({bookings.length})
+                </div>
+                {bookings.slice(0, 5).map((b) => (
+                  <div
+                    key={String(b.id)}
+                    className="flex justify-between border border-ivory-300 rounded-[4px] p-2.5"
+                  >
+                    <span>
+                      {String(b.request_code)} ({String(b.customer_name)})
+                    </span>
+                    <span>{String(b.workflow_stage || b.status)}</span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
@@ -852,7 +860,7 @@ export default function AdminDashboardPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
+              <CardTitle className="flex items-center gap-2 text-2xl">
                 <MapPin className="h-5 w-5 text-bhumi-600" />
                 Odisha Cities &amp; Expansion Control
               </CardTitle>
@@ -872,7 +880,7 @@ export default function AdminDashboardPage() {
                   onChange={(e) => setNewCityName(e.target.value)}
                   placeholder="City / Town Name"
                 />
-                <Button type="submit" size="sm" variant="bhumi">
+                <Button type="submit" size="sm">
                   Add City
                 </Button>
                 <label className="col-span-3 flex items-center gap-2 text-xs">
@@ -888,15 +896,17 @@ export default function AdminDashboardPage() {
                 {geo.cities.map((c) => (
                   <div
                     key={String(c.id)}
-                    className="rounded border p-2.5 flex items-center justify-between"
+                    className="rounded-[4px] border border-ivory-300 p-2.5 flex items-center justify-between"
                   >
                     <span>
                       <strong>{String(c.name)}</strong> ({String(c.district_name)})
                     </span>
                     <Button
                       size="sm"
-                      variant={c.is_operational ? "bhumi" : "outline"}
-                      onClick={() => toggleCityOperational(String(c.id), Boolean(c.is_operational))}
+                      variant={c.is_operational ? "default" : "outline"}
+                      onClick={() =>
+                        toggleCityOperational(String(c.id), Boolean(c.is_operational))
+                      }
                     >
                       {c.is_operational ? "Operational" : "Upcoming"}
                     </Button>
@@ -908,7 +918,7 @@ export default function AdminDashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Lead Assignment Rules &amp; Sales Team</CardTitle>
+              <CardTitle className="text-2xl">Lead Assignment Rules &amp; Sales Team</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <form onSubmit={handleAddAssignmentRule} className="grid grid-cols-3 gap-2">
@@ -934,7 +944,10 @@ export default function AdminDashboardPage() {
               </form>
               <div className="space-y-1.5">
                 {rules.map((rl) => (
-                  <div key={String(rl.id)} className="rounded border p-2 flex justify-between">
+                  <div
+                    key={String(rl.id)}
+                    className="rounded-[4px] border border-ivory-300 p-2.5 flex justify-between"
+                  >
                     <span>
                       <strong>{String(rl.rule_name)}</strong> ({String(rl.mode)})
                     </span>
@@ -953,15 +966,18 @@ export default function AdminDashboardPage() {
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Users className="h-5 w-5 text-swarna-600" />
+              <CardTitle className="flex items-center gap-2 text-2xl">
+                <Users className="h-5 w-5 text-swarna-700" />
                 Platform Users ({users.length}) &amp; Support Tickets ({tickets.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <div className="space-y-1.5 max-h-60 overflow-y-auto">
                 {users.map((u) => (
-                  <div key={String(u.id)} className="rounded border p-2 flex justify-between">
+                  <div
+                    key={String(u.id)}
+                    className="rounded-[4px] border border-ivory-300 p-2.5 flex justify-between"
+                  >
                     <div>
                       <strong>{String(u.full_name)}</strong> ({String(u.email)})
                     </div>
@@ -971,10 +987,13 @@ export default function AdminDashboardPage() {
                   </div>
                 ))}
               </div>
-              <div className="border-t pt-3 space-y-1.5">
-                <div className="font-semibold">Recent Support Tickets</div>
+              <div className="border-t border-ivory-300 pt-3 space-y-1.5">
+                <div className="eyebrow-label text-bhumi-700">Recent Support Tickets</div>
                 {tickets.map((t) => (
-                  <div key={String(t.id)} className="rounded border p-2 flex justify-between">
+                  <div
+                    key={String(t.id)}
+                    className="rounded-[4px] border border-ivory-300 p-2.5 flex justify-between"
+                  >
                     <span>
                       {String(t.ticket_code)}: {String(t.subject)}
                     </span>
@@ -987,18 +1006,18 @@ export default function AdminDashboardPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Security Audit Logs (Latest 100)</CardTitle>
+              <CardTitle className="text-2xl">Security Audit Logs (Latest 100)</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-xs max-h-96 overflow-y-auto">
               {auditLogs.map((log) => (
-                <div key={String(log.id)} className="rounded border p-2.5">
-                  <div className="flex justify-between font-semibold">
+                <div key={String(log.id)} className="rounded-[4px] border border-ivory-300 p-3">
+                  <div className="flex justify-between font-semibold text-bhumi-900">
                     <span>{String(log.action)}</span>
                     <span className="text-muted-foreground">
                       {new Date(String(log.created_at)).toLocaleString("en-IN")}
                     </span>
                   </div>
-                  <div className="text-muted-foreground">
+                  <div className="text-muted-foreground mt-0.5">
                     Actor: {String(log.actor_name || "System")} &middot; Entity:{" "}
                     {String(log.entity_type)} ({String(log.entity_id).slice(0, 8)}...)
                   </div>
@@ -1008,6 +1027,6 @@ export default function AdminDashboardPage() {
           </Card>
         </div>
       )}
-    </div>
+    </DashboardShell>
   );
 }

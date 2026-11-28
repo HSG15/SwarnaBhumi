@@ -118,211 +118,233 @@ export default async function BhumiPropertyDetailPage({
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <Link
-        href="/bhumi"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Bhumi Real Estate Catalogue
-      </Link>
+    <div className="bg-ivory-50/40">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+        <Link
+          href="/bhumi"
+          className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground hover:text-bhumi-900 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Bhumi Real Estate Catalogue
+        </Link>
 
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="lg:col-span-7 space-y-6">
-          <Card className="overflow-hidden">
-            <div className="aspect-[16/9] bg-bhumi-50 border-b">
-              <img
-                src={property.image_urls?.[0] || "/images/bhumi-plot.svg"}
-                alt={property.title}
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <CardHeader>
-              <div className="flex flex-wrap gap-2">
-                <Badge variant="bhumi">{property.property_type.replaceAll("_", " ")}</Badge>
-                <Badge variant="success">{property.availability_status.replaceAll("_", " ")}</Badge>
-                <Badge variant="outline">
-                  Updated {new Date(property.updated_at).toLocaleDateString("en-IN")}
-                </Badge>
+        <div className="grid gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7 space-y-6">
+            <Card className="overflow-hidden border-ivory-300">
+              <div className="aspect-[16/9] bg-bhumi-50 border-b border-ivory-300">
+                <img
+                  src={property.image_urls?.[0] || "/images/bhumi-plot.svg"}
+                  alt={property.title}
+                  className="h-full w-full object-cover"
+                />
               </div>
-              <CardTitle className="text-2xl mt-2">{property.title}</CardTitle>
-              <CardDescription className="flex items-center gap-1">
-                <MapPin className="h-4 w-4 shrink-0" />
-                {property.address_line} &middot; {property.city_name}, {property.district_name},{" "}
-                {property.state_name}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div className="rounded-lg border bg-bhumi-50/50 p-3">
-                  <div className="text-xs text-muted-foreground">Asking Price</div>
-                  <div className="text-lg font-bold text-bhumi-900">
-                    {formatInr(Number(property.total_price_inr))}
+              <CardHeader>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="bhumi">{property.property_type.replaceAll("_", " ")}</Badge>
+                  <Badge variant="success">
+                    {property.availability_status.replaceAll("_", " ")}
+                  </Badge>
+                  <Badge variant="outline">
+                    Updated {new Date(property.updated_at).toLocaleDateString("en-IN")}
+                  </Badge>
+                </div>
+                <CardTitle className="font-editorial text-3xl sm:text-4xl font-semibold mt-2">
+                  {property.title}
+                </CardTitle>
+                <CardDescription className="flex items-center gap-1.5 text-sm">
+                  <MapPin className="h-4 w-4 shrink-0 text-bhumi-600" />
+                  {property.address_line} &middot; {property.city_name}, {property.district_name},{" "}
+                  {property.state_name}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-[4px] border border-bhumi-200 bg-bhumi-50/70 p-3.5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Asking Price
+                    </div>
+                    <div className="font-serif text-xl font-semibold text-bhumi-900 mt-0.5">
+                      {formatInr(Number(property.total_price_inr))}
+                    </div>
+                  </div>
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3.5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Total Area
+                    </div>
+                    <div className="font-serif text-xl font-semibold text-bhumi-900 mt-0.5">
+                      {Number(property.area_sqft).toLocaleString("en-IN")} sq.ft
+                    </div>
+                  </div>
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3.5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Rate / sq.ft
+                    </div>
+                    <div className="font-serif text-xl font-semibold text-bhumi-900 mt-0.5">
+                      {formatInr(Number(property.price_per_sqft_inr))}
+                    </div>
+                  </div>
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3.5">
+                    <div className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                      Dimensions
+                    </div>
+                    <div className="text-sm font-semibold text-bhumi-900 mt-1">
+                      {property.dimensions || "See layout"}
+                    </div>
                   </div>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <div className="text-xs text-muted-foreground">Total Area</div>
-                  <div className="text-base font-bold">
-                    {Number(property.area_sqft).toLocaleString("en-IN")} sq.ft
+
+                <p className="text-sm text-foreground/90 leading-relaxed">{property.description}</p>
+
+                <div className="grid gap-4 sm:grid-cols-2 text-sm rounded-[4px] border border-ivory-300 p-4 bg-ivory-50/60">
+                  <div>
+                    <span className="text-xs text-muted-foreground block">Road Access</span>
+                    <span className="font-medium">
+                      {property.road_access || "Confirm on site visit"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-muted-foreground block">Facing</span>
+                    <span className="font-medium">{property.facing || "Not specified"}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-muted-foreground block">Water Supply</span>
+                    <span className="font-medium">
+                      {property.water_available ? "Available" : "Verify at site"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-muted-foreground block">Electricity</span>
+                    <span className="font-medium">
+                      {property.electricity_available ? "Available" : "Verify at site"}
+                    </span>
                   </div>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <div className="text-xs text-muted-foreground">Rate / sq.ft</div>
-                  <div className="text-base font-bold">
-                    {formatInr(Number(property.price_per_sqft_inr))}
+
+                {amenities.length > 0 && (
+                  <div>
+                    <h4 className="eyebrow-label text-bhumi-700 mb-2.5">
+                      Amenities &amp; Highlights
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {amenities.map((a) => (
+                        <Badge key={a.amenity_name} variant="outline">
+                          {a.amenity_name}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-2xl">Location Map (OpenStreetMap)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <PropertyMap
+                  latitude={property.latitude ? Number(property.latitude) : null}
+                  longitude={property.longitude ? Number(property.longitude) : null}
+                  title={property.title}
+                  address={property.address_line}
+                />
+              </CardContent>
+            </Card>
+
+            <Card className="border-ivory-300">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-2xl">
+                  <FileCheck2 className="h-5 w-5 text-bhumi-600" />
+                  Verification, RERA &amp; Property Document Transparency
+                </CardTitle>
+                <CardDescription>
+                  Partner verification and property legal document review are tracked separately.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 text-sm">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-4 space-y-1">
+                    <div className="text-xs text-muted-foreground">1. Seller / Partner Status</div>
+                    <div className="font-serif text-lg font-semibold flex items-center gap-1.5 text-bhumi-900">
+                      <BadgeCheck className="h-4 w-4 text-bhumi-600" />
+                      {property.partner_business_name}
+                    </div>
+                    <div className="text-xs">
+                      Badge:{" "}
+                      <strong>{property.partner_verification_badge.replaceAll("_", " ")}</strong>
+                    </div>
+                    {property.partner_rera_no && (
+                      <div className="text-xs text-muted-foreground">
+                        Partner RERA: {property.partner_rera_no}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-4 space-y-1">
+                    <div className="text-xs text-muted-foreground">
+                      2. Property Document &amp; RERA Status
+                    </div>
+                    <div className="font-serif text-lg font-semibold flex items-center gap-1.5 text-bhumi-900">
+                      <ShieldCheck className="h-4 w-4 text-bhumi-600" />
+                      {property.document_review_status.replaceAll("_", " ")}
+                    </div>
+                    {property.rera_number ? (
+                      <div className="text-xs text-bhumi-700">
+                        Project RERA: <strong>{property.rera_number}</strong>
+                      </div>
+                    ) : (
+                      <div className="text-xs text-muted-foreground">
+                        {property.rera_exemption_note || "RERA not marked applicable"}
+                      </div>
+                    )}
                   </div>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <div className="text-xs text-muted-foreground">Dimensions</div>
-                  <div className="text-sm font-semibold">{property.dimensions || "See layout"}</div>
-                </div>
-              </div>
 
-              <p className="text-sm text-foreground leading-relaxed">{property.description}</p>
-
-              <div className="grid gap-3 sm:grid-cols-2 text-sm rounded-lg border p-4 bg-muted/30">
-                <div>
-                  <span className="text-xs text-muted-foreground block">Road Access</span>
-                  <span className="font-medium">{property.road_access || "Confirm on site visit"}</span>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground block">Facing</span>
-                  <span className="font-medium">{property.facing || "Not specified"}</span>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground block">Water Supply</span>
-                  <span className="font-medium">
-                    {property.water_available ? "Available" : "Verify at site"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-muted-foreground block">Electricity</span>
-                  <span className="font-medium">
-                    {property.electricity_available ? "Available" : "Verify at site"}
-                  </span>
-                </div>
-              </div>
-
-              {amenities.length > 0 && (
-                <div>
-                  <h4 className="text-sm font-semibold mb-2">Amenities &amp; Highlights</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {amenities.map((a) => (
-                      <Badge key={a.amenity_name} variant="outline">
-                        {a.amenity_name}
-                      </Badge>
+                {docs.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="eyebrow-label text-bhumi-700">Reviewed Documents Log</div>
+                    {docs.map((d) => (
+                      <div
+                        key={d.id}
+                        className="rounded-[4px] border border-ivory-300 p-3 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold uppercase">
+                            {d.document_type.replaceAll("_", " ")}
+                          </span>
+                          <Badge variant={d.review_status === "reviewed" ? "success" : "warning"}>
+                            {d.review_status}
+                          </Badge>
+                        </div>
+                        {d.review_notes && <p className="text-muted-foreground">{d.review_notes}</p>}
+                      </div>
                     ))}
                   </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                )}
 
-          {/* OpenStreetMap Interactive Location */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Location Map (OpenStreetMap)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <PropertyMap
-                latitude={property.latitude ? Number(property.latitude) : null}
-                longitude={property.longitude ? Number(property.longitude) : null}
-                title={property.title}
-                address={property.address_line}
-              />
-            </CardContent>
-          </Card>
-
-          {/* Compliance Separation Card: Partner Verification vs Property Document Review */}
-          <Card className="border-amber-200">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <FileCheck2 className="h-5 w-5 text-bhumi-600" />
-                Verification, RERA &amp; Property Document Transparency
-              </CardTitle>
-              <CardDescription>
-                Partner verification and property legal document review are tracked separately.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 text-sm">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border p-3 space-y-1">
-                  <div className="text-xs text-muted-foreground">1. Seller / Partner Status</div>
-                  <div className="font-semibold flex items-center gap-1.5">
-                    <BadgeCheck className="h-4 w-4 text-emerald-600" />
-                    {property.partner_business_name}
+                <div className="flex items-start gap-2 rounded-[4px] border border-swarna-200 bg-swarna-50 p-3.5 text-xs text-bhumi-900 leading-relaxed">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-swarna-700 mt-0.5" />
+                  <div>
+                    <strong>Important Legal Disclaimer:</strong> {property.verification_limitations}{" "}
+                    SwarnaBhumi is a brokerage platform and not a substitute for independent title
+                    verification through a qualified property advocate.
                   </div>
-                  <div className="text-xs">
-                    Badge: <strong>{property.partner_verification_badge.replaceAll("_", " ")}</strong>
-                  </div>
-                  {property.partner_rera_no && (
-                    <div className="text-xs text-muted-foreground">
-                      Partner RERA: {property.partner_rera_no}
-                    </div>
-                  )}
                 </div>
+              </CardContent>
+            </Card>
+          </div>
 
-                <div className="rounded-lg border p-3 space-y-1">
-                  <div className="text-xs text-muted-foreground">
-                    2. Property Document &amp; RERA Status
-                  </div>
-                  <div className="font-semibold flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-bhumi-600" />
-                    {property.document_review_status.replaceAll("_", " ")}
-                  </div>
-                  {property.rera_number ? (
-                    <div className="text-xs text-emerald-800">
-                      Project RERA: <strong>{property.rera_number}</strong>
-                    </div>
-                  ) : (
-                    <div className="text-xs text-muted-foreground">
-                      {property.rera_exemption_note || "RERA not marked applicable"}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {docs.length > 0 && (
-                <div className="space-y-2">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Reviewed Property Documents Log
-                  </div>
-                  {docs.map((d) => (
-                    <div key={d.id} className="rounded-md border p-2.5 text-xs space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold uppercase">{d.document_type.replaceAll("_", " ")}</span>
-                        <Badge variant={d.review_status === "reviewed" ? "success" : "warning"}>
-                          {d.review_status}
-                        </Badge>
-                      </div>
-                      {d.review_notes && <p className="text-muted-foreground">{d.review_notes}</p>}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
-                <div>
-                  <strong>Important Legal Disclaimer:</strong> {property.verification_limitations}{" "}
-                  SwarnaBhumi is a brokerage platform and not a substitute for independent title
-                  verification through a qualified property advocate.
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-5">
-          <LeadEnquiryForm
-            vertical="bhumi"
-            user={user}
-            propertyId={property.id}
-            partnerId={property.partner_id}
-            districtId={property.district_id}
-            cityId={property.city_id}
-            subjectTitle={property.title}
-          />
+          <div className="lg:col-span-5">
+            <LeadEnquiryForm
+              vertical="bhumi"
+              user={user}
+              propertyId={property.id}
+              partnerId={property.partner_id}
+              districtId={property.district_id}
+              cityId={property.city_id}
+              subjectTitle={property.title}
+            />
+          </div>
         </div>
       </div>
     </div>

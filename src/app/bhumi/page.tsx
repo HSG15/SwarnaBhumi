@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
+  ArrowUpRight,
   Building2,
   Heart,
   MapPin,
@@ -141,222 +142,240 @@ export default function BhumiPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <div className="rounded-2xl border border-bhumi-200 bg-gradient-to-r from-bhumi-50 via-card to-bhumi-50/40 p-6 sm:p-8 space-y-2">
-        <Badge variant="bhumi">Bhumi &middot; Land &amp; Real Estate Brokerage</Badge>
-        <h1 className="text-3xl font-bold tracking-tight">
-          Discover Verified Odisha Plots, Homes &amp; Commercial Properties
-        </h1>
-        <p className="text-sm text-muted-foreground max-w-3xl">
-          Search across Talcher, Angul, and Bhubaneswar with clear RERA visibility, separate
-          document-review tracking, OpenStreetMap views, and sales-assisted site visits.
-        </p>
-      </div>
+    <div className="bg-card">
+      {/* Editorial Bhumi Banner */}
+      <section className="border-b border-ivory-300 bg-bhumi-50/75">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <span className="h-[1px] w-6 bg-bhumi-600" />
+            <span className="eyebrow-label text-bhumi-700">
+              02 / Bhumi &middot; Land &amp; Real Estate
+            </span>
+          </div>
+          <h1 className="font-editorial text-4xl sm:text-5xl font-semibold text-bhumi-900 leading-[1.08]">
+            Find a place to call <span className="italic text-bhumi-600">yours.</span>
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed">
+            Explore plots, independent homes, and ORERA-tracked developments across Talcher, Angul,
+            and Bhubaneswar with separate seller verification, document logs, and guided site
+            visits.
+          </p>
+        </div>
+      </section>
 
-      {/* Filters */}
-      <Card>
-        <CardContent className="p-4 sm:p-5 space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="relative">
-              <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
+        {/* Location & Budget Filters */}
+        <Card className="border-ivory-300 bg-ivory-50/70">
+          <CardContent className="p-4 sm:p-5 space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="relative">
+                <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
+                <Input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search title, road, Handidhua, Patia..."
+                  className="pl-9"
+                />
+              </div>
+              <Select
+                value={districtId}
+                onChange={(e) => {
+                  setDistrictId(e.target.value);
+                  setCityId("");
+                  setLocalityId("");
+                }}
+              >
+                <option value="">All Odisha Districts</option>
+                {districts.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} District
+                  </option>
+                ))}
+              </Select>
+              <Select
+                value={cityId}
+                onChange={(e) => {
+                  setCityId(e.target.value);
+                  setLocalityId("");
+                }}
+              >
+                <option value="">All Cities / Towns</option>
+                {filteredCities.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} {c.is_operational ? "" : "(Expansion Soon)"}
+                  </option>
+                ))}
+              </Select>
+              <Select value={localityId} onChange={(e) => setLocalityId(e.target.value)}>
+                <option value="">All Localities</option>
+                {filteredLocalities.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Select value={propertyType} onChange={(e) => setPropertyType(e.target.value)}>
+                <option value="">All Property Types</option>
+                <option value="residential_plot">Residential Plot</option>
+                <option value="commercial_plot">Commercial Plot</option>
+                <option value="agricultural_land">Agricultural Land</option>
+                <option value="independent_house">Independent House</option>
+                <option value="apartment">Apartment</option>
+                <option value="villa">Villa</option>
+                <option value="commercial_property">Commercial Property</option>
+              </Select>
+              <Select value={sellerType} onChange={(e) => setSellerType(e.target.value)}>
+                <option value="">Any Seller Type</option>
+                <option value="builder">Builder / Developer</option>
+                <option value="property_owner">Property Owner</option>
+                <option value="real_estate_agent">Approved Real Estate Agent</option>
+              </Select>
               <Input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Search title, road, Handidhua, Patia..."
-                className="pl-9"
+                type="number"
+                value={maxPrice}
+                onChange={(e) => setMaxPrice(e.target.value)}
+                placeholder="Max Budget (₹)"
+              />
+              <Input
+                type="number"
+                value={minArea}
+                onChange={(e) => setMinArea(e.target.value)}
+                placeholder="Min Area (sq.ft)"
               />
             </div>
-            <Select
-              value={districtId}
-              onChange={(e) => {
-                setDistrictId(e.target.value);
-                setCityId("");
-                setLocalityId("");
-              }}
-            >
-              <option value="">All Odisha Districts</option>
-              {districts.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} District
-                </option>
-              ))}
-            </Select>
-            <Select
-              value={cityId}
-              onChange={(e) => {
-                setCityId(e.target.value);
-                setLocalityId("");
-              }}
-            >
-              <option value="">All Cities / Towns</option>
-              {filteredCities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} {c.is_operational ? "" : "(Expansion Soon)"}
-                </option>
-              ))}
-            </Select>
-            <Select value={localityId} onChange={(e) => setLocalityId(e.target.value)}>
-              <option value="">All Localities</option>
-              {filteredLocalities.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </Select>
-          </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Select value={propertyType} onChange={(e) => setPropertyType(e.target.value)}>
-              <option value="">All Property Types</option>
-              <option value="residential_plot">Residential Plot</option>
-              <option value="commercial_plot">Commercial Plot</option>
-              <option value="agricultural_land">Agricultural Land</option>
-              <option value="independent_house">Independent House</option>
-              <option value="apartment">Apartment</option>
-              <option value="villa">Villa</option>
-              <option value="commercial_property">Commercial Property</option>
-            </Select>
-            <Select value={sellerType} onChange={(e) => setSellerType(e.target.value)}>
-              <option value="">Any Seller Type</option>
-              <option value="builder">Builder / Developer</option>
-              <option value="property_owner">Property Owner</option>
-              <option value="real_estate_agent">Approved Real Estate Agent</option>
-            </Select>
-            <Input
-              type="number"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-              placeholder="Max Budget (₹)"
-            />
-            <Input
-              type="number"
-              value={minArea}
-              onChange={(e) => setMinArea(e.target.value)}
-              placeholder="Min Area (sq.ft)"
-            />
-          </div>
-
-          {compareIds.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-bhumi-200 bg-bhumi-50 px-3 py-2 text-sm">
-              <span>
-                <strong>{compareIds.length}</strong> property listing(s) selected for comparison
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setCompareIds([]);
-                    localStorage.setItem("sb_compare_bhumi", "[]");
-                  }}
-                >
-                  Clear
-                </Button>
-                <Button size="sm" variant="bhumi" asChild>
-                  <Link href="/compare?tab=bhumi">
-                    <Scale className="h-4 w-4" />
-                    Compare Properties
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Grid */}
-      {loading ? (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <Card key={i} className="h-96 animate-pulse bg-muted/40" />
-          ))}
-        </div>
-      ) : properties.length === 0 ? (
-        <Card className="p-10 text-center space-y-2">
-          <Building2 className="mx-auto h-8 w-8 text-bhumi-600" />
-          <h3 className="text-lg font-semibold">No Published Properties in Selected Filter</h3>
-          <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-            SwarnaBhumi never shows unverified or fabricated listings in cities where local partner
-            onboarding is still upcoming. Try Talcher, Angul, or Bhubaneswar.
-          </p>
-        </Card>
-      ) : (
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {properties.map((prop) => {
-            const compared = compareIds.includes(prop.id);
-            const saved = savedIds.has(prop.id);
-            return (
-              <Card key={prop.id} className="overflow-hidden flex flex-col">
-                <div className="aspect-[16/10] bg-bhumi-50 border-b relative overflow-hidden">
-                  <img
-                    src={prop.image_urls?.[0] || "/images/bhumi-plot.svg"}
-                    alt={prop.title}
-                    className="h-full w-full object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => toggleFavourite(prop.id)}
-                    aria-label="Toggle Favourite"
-                    className="absolute top-2.5 right-2.5 rounded-full bg-card/90 p-2 shadow-sm hover:bg-card"
+            {compareIds.length > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-bhumi-200 bg-bhumi-50 px-3.5 py-2.5 text-sm">
+                <span>
+                  <strong>{compareIds.length}</strong> property listing(s) selected for comparison
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      setCompareIds([]);
+                      localStorage.setItem("sb_compare_bhumi", "[]");
+                    }}
                   >
-                    <Heart
-                      className={`h-4 w-4 ${saved ? "fill-red-500 text-red-500" : "text-foreground"}`}
-                    />
-                  </button>
+                    Clear
+                  </Button>
+                  <Button size="sm" variant="default" asChild>
+                    <Link href="/compare?tab=bhumi">
+                      <Scale className="h-3.5 w-3.5" />
+                      Compare Properties
+                    </Link>
+                  </Button>
                 </div>
-                <CardHeader className="pb-2">
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <Badge variant="bhumi">{prop.property_type.replaceAll("_", " ")}</Badge>
-                    <Badge variant="outline" className="text-[11px]">
-                      Docs: {prop.document_review_status.replaceAll("_", " ")}
-                    </Badge>
-                  </div>
-                  <CardTitle className="text-base line-clamp-2 mt-1">{prop.title}</CardTitle>
-                  <CardDescription className="flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5 shrink-0" />
-                    {prop.locality_name ? `${prop.locality_name}, ` : ""}
-                    {prop.city_name}, {prop.district_name}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="mt-auto space-y-3 text-sm">
-                  <div className="rounded-lg bg-muted/50 p-2.5 space-y-1 text-xs">
-                    <div className="flex justify-between font-semibold text-sm">
-                      <span>{formatInr(Number(prop.total_price_inr))}</span>
-                      <span className="text-bhumi-700">
-                        {formatInr(Number(prop.price_per_sqft_inr))}/sq.ft
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-muted-foreground">
-                      <span>Area: {Number(prop.area_sqft).toLocaleString("en-IN")} sq.ft</span>
-                      <span>{prop.dimensions || prop.availability_status}</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-muted-foreground pt-1 border-t">
-                      <ShieldCheck className="h-3.5 w-3.5 text-bhumi-600 shrink-0" />
-                      <span className="truncate">
-                        {prop.partner_business_name} ({prop.partner_verification_badge.replaceAll("_", " ")})
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button asChild size="sm" variant="bhumi" className="flex-1">
-                      <Link href={`/bhumi/${prop.slug}`}>Inspect &amp; Site Visit</Link>
-                    </Button>
-                    <Button
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {loading ? (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="h-96 animate-pulse bg-ivory-200/50" />
+            ))}
+          </div>
+        ) : properties.length === 0 ? (
+          <Card className="p-12 text-center space-y-2.5 bg-ivory-50">
+            <Building2 className="mx-auto h-8 w-8 text-bhumi-600" />
+            <h3 className="font-serif text-2xl font-semibold">
+              No Published Properties in Selected Filter
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-lg mx-auto">
+              SwarnaBhumi never displays unverified or fabricated listings in cities where local
+              partner onboarding is upcoming. Try Talcher, Angul, or Bhubaneswar.
+            </p>
+          </Card>
+        ) : (
+          <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
+            {properties.map((prop) => {
+              const compared = compareIds.includes(prop.id);
+              const saved = savedIds.has(prop.id);
+              return (
+                <Card key={prop.id} className="overflow-hidden flex flex-col luxury-card-hover">
+                  <div className="aspect-[4/3] bg-bhumi-50 border-b border-ivory-300 relative overflow-hidden">
+                    <img
+                      src={prop.image_urls?.[0] || "/images/bhumi-plot.svg"}
+                      alt={prop.title}
+                      className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]"
+                    />
+                    <button
                       type="button"
-                      size="sm"
-                      variant={compared ? "default" : "outline"}
-                      onClick={() => toggleCompare(prop.id)}
+                      onClick={() => toggleFavourite(prop.id)}
+                      aria-label="Toggle Favourite"
+                      className="absolute top-3 right-3 rounded-full border border-ivory-300 bg-card/95 p-2 transition-colors hover:bg-card"
                     >
-                      <Scale className="h-4 w-4" />
-                      {compared ? "Added" : "Compare"}
-                    </Button>
+                      <Heart
+                        className={`h-4 w-4 ${saved ? "fill-red-500 text-red-500" : "text-bhumi-900"}`}
+                      />
+                    </button>
                   </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                  <CardHeader className="pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <Badge variant="bhumi">{prop.property_type.replaceAll("_", " ")}</Badge>
+                      <Badge variant="outline">
+                        Docs: {prop.document_review_status.replaceAll("_", " ")}
+                      </Badge>
+                    </div>
+                    <CardTitle className="mt-2 line-clamp-2">{prop.title}</CardTitle>
+                    <CardDescription className="flex items-center gap-1 text-xs">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-bhumi-600" />
+                      {prop.locality_name ? `${prop.locality_name}, ` : ""}
+                      {prop.city_name}, {prop.district_name}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="mt-auto space-y-4 text-sm">
+                    <div className="rounded-[4px] border border-ivory-300 bg-ivory-50 p-3 space-y-1.5 text-xs">
+                      <div className="flex justify-between items-baseline">
+                        <span className="font-serif text-xl font-semibold text-bhumi-900">
+                          {formatInr(Number(prop.total_price_inr))}
+                        </span>
+                        <span className="text-bhumi-700 font-medium">
+                          {formatInr(Number(prop.price_per_sqft_inr))}/sq.ft
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-muted-foreground">
+                        <span>Area: {Number(prop.area_sqft).toLocaleString("en-IN")} sq.ft</span>
+                        <span>{prop.dimensions || prop.availability_status}</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-muted-foreground pt-1.5 border-t border-ivory-300">
+                        <ShieldCheck className="h-3.5 w-3.5 text-bhumi-600 shrink-0" />
+                        <span className="truncate">
+                          {prop.partner_business_name} (
+                          {prop.partner_verification_badge.replaceAll("_", " ")})
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button asChild size="sm" variant="default" className="flex-1">
+                        <Link href={`/bhumi/${prop.slug}`}>
+                          Inspect &amp; Site Visit
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={compared ? "swarna" : "outline"}
+                        onClick={() => toggleCompare(prop.id)}
+                      >
+                        <Scale className="h-3.5 w-3.5" />
+                        {compared ? "Added" : "Compare"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

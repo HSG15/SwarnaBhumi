@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select, Textarea } from "@/components/ui/input";
@@ -58,7 +58,10 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
           districtId: props.districtId ?? null,
           cityId: props.cityId ?? null,
           leadSource,
-          priority: leadSource === "booking_interest" || leadSource === "reservation_request" ? "high" : "medium",
+          priority:
+            leadSource === "booking_interest" || leadSource === "reservation_request"
+              ? "high"
+              : "medium",
           customerRequirements: requirements || `Enquiry regarding ${props.subjectTitle}`,
           budgetMaxInr: budgetMaxInr ? Number(budgetMaxInr) : null,
           preferredVisitDate: preferredVisitDate || null,
@@ -80,24 +83,27 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
 
   if (success) {
     return (
-      <Card className="border-emerald-200 bg-emerald-50/60">
+      <Card className="border-bhumi-200 bg-bhumi-50/70">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-emerald-900">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+          <CardTitle className="flex items-center gap-2 text-bhumi-900">
+            <CheckCircle2 className="h-5 w-5 text-bhumi-600" />
             Enquiry Submitted ({success.leadCode})
           </CardTitle>
-          <CardDescription className="text-emerald-800">
+          <CardDescription className="text-bhumi-700">
             {success.assignmentReason}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm text-emerald-900">
-          <p>
+        <CardContent className="space-y-4 text-sm text-bhumi-900">
+          <p className="leading-relaxed">
             Your request for <strong>{props.subjectTitle}</strong> has been logged in the
             SwarnaBhumi Central CRM.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" asChild variant={props.vertical === "bhumi" ? "bhumi" : "default"}>
-              <Link href="/dashboard/customer">Track in Customer Dashboard</Link>
+            <Button size="sm" asChild variant={props.vertical === "swarna" ? "swarna" : "default"}>
+              <Link href="/dashboard/customer">
+                Track in Customer Dashboard
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
             </Button>
             <Button size="sm" variant="outline" onClick={() => setSuccess(null)}>
               Submit Another Request
@@ -109,26 +115,29 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
+    <Card className="sticky top-24 border-ivory-300 shadow-[0_12px_32px_-20px_rgba(22,54,40,0.18)]">
+      <CardHeader className="border-b border-ivory-300/70 bg-ivory-100/60">
+        <span className="eyebrow-label">
+          {props.vertical === "swarna" ? "Showroom Concierge" : "Property Advisory"}
+        </span>
+        <CardTitle className="text-2xl mt-1">
           {props.vertical === "swarna"
             ? "Connect, Reserve or Book Showroom Visit"
             : "Request Callback, Site Visit or Booking Interest"}
         </CardTitle>
         <CardDescription>
-          Creates a verified brokerage lead assigned to your area representative.
+          Creates a verified brokerage lead routed to your area representative.
         </CardDescription>
       </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+      <CardContent className="pt-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <Label htmlFor="leadSource">Request Type</Label>
             <Select
               id="leadSource"
               value={leadSource}
               onChange={(e) => setLeadSource(e.target.value)}
-              className="mt-1"
+              className="mt-1.5"
             >
               {props.vertical === "swarna" ? (
                 <>
@@ -156,7 +165,7 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Your full name"
-                className="mt-1"
+                className="mt-1.5"
               />
             </div>
             <div>
@@ -167,7 +176,7 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="+91-9XXXXXXXXX"
-                className="mt-1"
+                className="mt-1.5"
               />
             </div>
           </div>
@@ -182,7 +191,7 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
                 value={customerEmail}
                 onChange={(e) => setCustomerEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="mt-1"
+                className="mt-1.5"
               />
             </div>
             <div>
@@ -193,7 +202,7 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
                 value={budgetMaxInr}
                 onChange={(e) => setBudgetMaxInr(e.target.value)}
                 placeholder={props.vertical === "swarna" ? "e.g. 300000" : "e.g. 2800000"}
-                className="mt-1"
+                className="mt-1.5"
               />
             </div>
           </div>
@@ -205,7 +214,7 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
               type="datetime-local"
               value={preferredVisitDate}
               onChange={(e) => setPreferredVisitDate(e.target.value)}
-              className="mt-1"
+              className="mt-1.5"
             />
           </div>
 
@@ -220,12 +229,12 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
                   ? "Ask about final making charge discount, HUID verification, or custom weight..."
                   : "Ask about ROR Patta review, road width, negotiation room, or visit timing..."
               }
-              className="mt-1"
+              className="mt-1.5"
             />
           </div>
 
           {error && (
-            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <p className="rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
               {error}
             </p>
           )}
@@ -233,7 +242,7 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
           <Button
             type="submit"
             disabled={submitting}
-            variant={props.vertical === "bhumi" ? "bhumi" : "default"}
+            variant={props.vertical === "swarna" ? "swarna" : "default"}
             className="w-full"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -241,7 +250,7 @@ export function LeadEnquiryForm(props: LeadEnquiryFormProps) {
           </Button>
           {!props.user && (
             <p className="text-xs text-muted-foreground text-center">
-              <Link href="/login" className="underline">
+              <Link href="/login" className="underline text-bhumi-700 font-medium">
                 Sign in
               </Link>{" "}
               before submitting to track this lead directly in your Customer Dashboard.

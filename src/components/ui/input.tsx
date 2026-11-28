@@ -8,7 +8,7 @@ export const Input = React.forwardRef<
   <input
     type={type}
     className={cn(
-      "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-10 w-full rounded-[4px] border border-input bg-card px-3.5 py-2 text-sm text-foreground ring-offset-background placeholder:text-muted-foreground/75 transition-colors focus-visible:outline-none focus-visible:border-bhumi-600 focus-visible:ring-1 focus-visible:ring-bhumi-600 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     ref={ref}
@@ -23,7 +23,7 @@ export const Textarea = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <textarea
     className={cn(
-      "flex min-h-[84px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+      "flex min-h-[92px] w-full rounded-[4px] border border-input bg-card px-3.5 py-2.5 text-sm text-foreground ring-offset-background placeholder:text-muted-foreground/75 transition-colors focus-visible:outline-none focus-visible:border-bhumi-600 focus-visible:ring-1 focus-visible:ring-bhumi-600 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     ref={ref}
@@ -38,7 +38,7 @@ export const Label = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <label
     ref={ref}
-    className={cn("text-sm font-medium leading-none text-foreground", className)}
+    className={cn("text-xs font-medium tracking-[0.02em] text-foreground/90", className)}
     {...props}
   />
 ));
@@ -51,7 +51,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+      "flex h-10 w-full rounded-[4px] border border-input bg-card px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:border-bhumi-600 focus-visible:ring-1 focus-visible:ring-bhumi-600 disabled:cursor-not-allowed disabled:opacity-50",
       className
     )}
     {...props}

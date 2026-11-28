@@ -1,18 +1,8 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Award,
-  BadgeCheck,
-  Building2,
-  Coins,
-  MapPin,
-  Scale,
-  ShieldCheck,
-  TrendingUp,
-} from "lucide-react";
+import { ArrowUpRight, BadgeCheck, CheckCircle2, MapPin, ShieldCheck, Sparkles } from "lucide-react";
+import { HeroEditorialArtwork } from "@/components/home/HeroEditorialArtwork";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getLocalPg, queryRows } from "@/lib/db/local-pg";
 import { seedDatabase } from "@/lib/db/seed";
 import { calculateGoldPriceBreakdown, formatInr } from "@/lib/services/gold-calculator";
@@ -36,6 +26,7 @@ export default async function HomePage() {
      ORDER BY CASE purity WHEN '24K' THEN 1 WHEN '22K' THEN 2 ELSE 3 END`
   );
   const rate22k = Number(rates.find((r) => r.purity === "22K")?.rate_per_gram_inr ?? 7190);
+  const rate24k = Number(rates.find((r) => r.purity === "24K")?.rate_per_gram_inr ?? 7840);
   const rateMap = new Map<Purity, number>(
     rates.map((r) => [r.purity, Number(r.rate_per_gram_inr)])
   );
@@ -114,185 +105,201 @@ export default async function HomePage() {
     : "Admin Managed";
 
   return (
-    <div className="space-y-16 pb-10">
-      {/* Hero Section */}
-      <section className="border-b bg-gradient-to-b from-swarna-50/70 via-background to-bhumi-50/40">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-            <div className="lg:col-span-7 space-y-5">
-              <div className="inline-flex flex-wrap items-center gap-2">
-                <Badge variant="default">Odisha Pilot Active: Talcher &amp; Angul</Badge>
-                <Badge variant="bhumi">Expanding: Bhubaneswar &amp; Cuttack</Badge>
+    <div className="bg-card">
+      {/* 1. Editorial Luxury Hero Section */}
+      <section className="border-b border-ivory-300 bg-ivory-100">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-6 space-y-7">
+              <div className="flex items-center gap-3">
+                <span className="h-[1px] w-7 bg-swarna-500" />
+                <span className="eyebrow-label">
+                  Odisha&apos;s Trusted Brokerage &middot; Talcher &amp; Angul Pilot
+                </span>
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-tight">
-                Trusted Brokerage for{" "}
-                <span className="text-swarna-700">Gold Jewellery</span> &amp;{" "}
-                <span className="text-bhumi-700">Odisha Real Estate</span>
+
+              <h1 className="font-editorial text-5xl sm:text-6xl lg:text-[4.25rem] font-semibold leading-[1.03] text-bhumi-900">
+                Good choices
+                <br />
+                begin with{" "}
+                <span className="italic font-semibold text-swarna-600">clarity.</span>
               </h1>
-              <p className="text-base sm:text-lg text-muted-foreground max-w-2xl leading-relaxed">
-                SwarnaBhumi connects families across Odisha with verified jewellers, property
-                owners, and RERA-registered builders—combining transparent price comparisons with
-                guided visits, negotiations, and transaction tracking.
+
+              <p className="text-base sm:text-lg leading-relaxed text-muted-foreground max-w-xl">
+                Compare verified jewellery and Odisha real estate in one trusted place. Understand
+                making charges, inspect RERA and property records, and connect directly with
+                guided visits.
               </p>
-              <div className="flex flex-wrap gap-3 pt-1">
-                <Button size="lg" asChild>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button size="lg" variant="swarna" asChild>
                   <Link href="/swarna">
-                    <Coins className="h-5 w-5" />
-                    Explore Swarna (Gold)
-                  </Link>
-                </Button>
-                <Button size="lg" variant="bhumi" asChild>
-                  <Link href="/bhumi">
-                    <Building2 className="h-5 w-5" />
-                    Explore Bhumi (Realty)
+                    Explore Swarna
+                    <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </Button>
                 <Button size="lg" variant="outline" asChild>
-                  <Link href="/compare">
-                    <Scale className="h-4 w-4" />
-                    Compare Side-by-Side
+                  <Link href="/bhumi">
+                    Explore Bhumi
+                    <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </Button>
+                <Link
+                  href="/compare"
+                  className="inline-flex items-center gap-1 px-2 py-2 text-xs font-medium uppercase tracking-[0.12em] text-bhumi-700 hover:text-swarna-700 transition-colors whitespace-nowrap"
+                >
+                  Compare
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+
+              <div className="flex items-center gap-2 pt-2 text-xs text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 text-bhumi-600 shrink-0" />
+                <span>
+                  Verified partners across Talcher, Angul &amp; Bhubaneswar &middot; Transparent
+                  brokerage facilitation
+                </span>
               </div>
             </div>
 
-            {/* Live Gold Rate Card */}
-            <div className="lg:col-span-5">
-              <Card className="border-swarna-200 bg-card shadow-md">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-swarna-900">
-                      <TrendingUp className="h-5 w-5 text-swarna-600" />
-                      Today&apos;s Gold Reference Rates
-                    </CardTitle>
-                    <Badge variant="outline">Odisha Desk</Badge>
-                  </div>
-                  <CardDescription>
-                    Source: {rates[0]?.source_name ?? "SwarnaBhumi Admin Desk"} &middot; Updated{" "}
-                    {lastUpdated}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="grid grid-cols-3 gap-2.5">
-                    {rates.map((r) => (
-                      <div
-                        key={r.purity}
-                        className="rounded-lg border border-swarna-200 bg-swarna-50/70 p-3 text-center"
-                      >
-                        <div className="text-xs font-semibold text-swarna-700">{r.purity}</div>
-                        <div className="mt-1 text-lg font-bold text-foreground">
-                          {formatInr(Number(r.rate_per_gram_inr))}
-                        </div>
-                        <div className="text-[11px] text-muted-foreground">per gram</div>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Indicative benchmark rates for estimate comparisons. Final GST invoice is issued
-                    by the partner jeweller at showroom billing.
-                  </p>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" asChild className="w-full">
-                      <Link href="/swarna#calculator">Open Gold Rate Calculator</Link>
-                    </Button>
-                    <Button size="sm" asChild className="w-full">
-                      <Link href="/swarna">Browse {formatInr(rate22k)}/g Jewellery</Link>
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="lg:col-span-6">
+              <HeroEditorialArtwork rate22k={rate22k} rate24k={rate24k} />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Dual Vertical Overview */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card className="border-swarna-200 bg-gradient-to-br from-swarna-50/60 to-card">
-            <CardHeader>
-              <Badge variant="default" className="w-fit">
-                Swarna Vertical
-              </Badge>
-              <CardTitle className="text-2xl mt-2">Gold &amp; BIS-Aware Jewellery</CardTitle>
-              <CardDescription>
-                Compare making charges, wastage, purity, and savings schemes across verified
-                showrooms in Talcher, Angul &amp; Bhubaneswar.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-center gap-2">
-                  <BadgeCheck className="h-4 w-4 text-swarna-600 shrink-0" />
-                  Transparent breakdown: Gold Value + Making + Wastage + 3% GST
-                </li>
-                <li className="flex items-center gap-2">
-                  <BadgeCheck className="h-4 w-4 text-swarna-600 shrink-0" />
-                  BIS license &amp; HUID verification guidance on every showroom
-                </li>
-                <li className="flex items-center gap-2">
-                  <BadgeCheck className="h-4 w-4 text-swarna-600 shrink-0" />
-                  Book showroom appointments &amp; product reservations with rep support
-                </li>
-              </ul>
-              <Button asChild>
-                <Link href="/swarna">
-                  Browse Swarna Catalogue <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+      {/* 2. Dual Editorial Vertical Showcase ("What are you looking for?") */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-9">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-2">
+            <span className="eyebrow-label">Explore SwarnaBhumi</span>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-bhumi-900">
+              What are you looking for?
+            </h2>
+          </div>
+          <p className="text-sm text-muted-foreground max-w-xs leading-relaxed">
+            Choose your path. We&apos;ll help you compare verified options with complete clarity.
+          </p>
+        </div>
 
-          <Card className="border-bhumi-200 bg-gradient-to-br from-bhumi-50/60 to-card">
-            <CardHeader>
-              <Badge variant="bhumi" className="w-fit">
-                Bhumi Vertical
-              </Badge>
-              <CardTitle className="text-2xl mt-2">Odisha Land &amp; Real Estate</CardTitle>
-              <CardDescription>
-                Discover residential &amp; commercial plots, houses, and ORERA-registered apartments
-                with guided site visits and assisted negotiation.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-bhumi-600 shrink-0" />
-                  Separate seller verification &amp; property document review tracking
-                </li>
-                <li className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-bhumi-600 shrink-0" />
-                  Compare ₹/sq.ft, road access, utilities, dimensions &amp; RERA status
-                </li>
-                <li className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-bhumi-600 shrink-0" />
-                  Interactive OpenStreetMap views &amp; guided site visit scheduling
-                </li>
-              </ul>
-              <Button variant="bhumi" asChild>
-                <Link href="/bhumi">
-                  Browse Bhumi Properties <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+        <div className="grid gap-6 md:grid-cols-2">
+          {/* 01 / SWARNA */}
+          <Link
+            href="/swarna"
+            className="group relative flex flex-col justify-between rounded-md border border-swarna-200/80 bg-swarna-100/75 p-8 sm:p-10 transition-all duration-300 hover:border-swarna-500/70 hover:bg-swarna-100"
+          >
+            <div className="space-y-5">
+              <div className="text-[11px] font-medium uppercase tracking-[0.22em] text-swarna-700">
+                01 / Swarna
+              </div>
+              <Sparkles className="h-6 w-6 text-swarna-700 stroke-[1.5]" />
+              <div className="space-y-2.5">
+                <h3 className="font-editorial text-3xl font-semibold text-bhumi-900">
+                  Gold, with a clearer view.
+                </h3>
+                <p className="text-sm leading-relaxed text-bhumi-900/75 max-w-md">
+                  Compare making charges, wastage, purity breakdowns, BIS HUID awareness, and
+                  monthly jewellery savings schemes across verified showrooms.
+                </p>
+              </div>
+            </div>
+            <div className="mt-8 inline-flex items-center gap-1.5 text-sm font-medium text-bhumi-900 group-hover:text-swarna-700 transition-colors">
+              Explore gold &amp; jewellery
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </div>
+          </Link>
+
+          {/* 02 / BHUMI */}
+          <Link
+            href="/bhumi"
+            className="group relative flex flex-col justify-between rounded-md border border-bhumi-200/80 bg-bhumi-100/75 p-8 sm:p-10 transition-all duration-300 hover:border-bhumi-600/50 hover:bg-bhumi-100"
+          >
+            <div className="space-y-5">
+              <div className="text-[11px] font-medium uppercase tracking-[0.22em] text-bhumi-600">
+                02 / Bhumi
+              </div>
+              <ShieldCheck className="h-6 w-6 text-bhumi-700 stroke-[1.5]" />
+              <div className="space-y-2.5">
+                <h3 className="font-editorial text-3xl font-semibold text-bhumi-900">
+                  Find a place to call yours.
+                </h3>
+                <p className="text-sm leading-relaxed text-bhumi-900/75 max-w-md">
+                  Discover plots, houses, and ORERA-tracked homes across Odisha with separate
+                  seller verification, document review status, and guided site visits.
+                </p>
+              </div>
+            </div>
+            <div className="mt-8 inline-flex items-center gap-1.5 text-sm font-medium text-bhumi-900 group-hover:text-bhumi-700 transition-colors">
+              Explore land &amp; property
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </div>
+          </Link>
         </div>
       </section>
 
-      {/* Featured Swarna */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">Featured Jewellery Listings</h2>
-            <p className="text-sm text-muted-foreground">
-              Indicative estimates computed from today&apos;s live reference gold rates.
-            </p>
+      {/* 3. Financial-Grade Gold Reference Panel */}
+      <section className="border-y border-ivory-300 bg-ivory-100/80">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-5 space-y-2">
+              <span className="eyebrow-label">Swarna Benchmark Desk</span>
+              <h2 className="font-editorial text-3xl font-semibold text-bhumi-900">
+                Today&apos;s Gold Reference Rates
+              </h2>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Source: {rates[0]?.source_name ?? "SwarnaBhumi Admin Desk"} &middot; Updated{" "}
+                {lastUpdated}. Indicative benchmark for cost transparency; final GST invoice is
+                issued by the partner jeweller.
+              </p>
+            </div>
+            <div className="lg:col-span-5 grid grid-cols-3 gap-3">
+              {rates.map((r) => (
+                <div
+                  key={r.purity}
+                  className="rounded-md border border-ivory-300 bg-card px-4 py-3.5 text-center"
+                >
+                  <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-swarna-700">
+                    {r.purity} Gold
+                  </div>
+                  <div className="mt-1 font-serif text-2xl font-semibold text-bhumi-900">
+                    {formatInr(Number(r.rate_per_gram_inr))}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">per gram</div>
+                </div>
+              ))}
+            </div>
+            <div className="lg:col-span-2 flex flex-col gap-2">
+              <Button variant="swarna" size="sm" asChild>
+                <Link href="/swarna#calculator">Rate Calculator</Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/swarna">All Jewellery</Link>
+              </Button>
+            </div>
           </div>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/swarna">View All Jewellery</Link>
-          </Button>
         </div>
-        <div className="grid gap-5 md:grid-cols-3">
+      </section>
+
+      {/* 4. Curated Swarna Selection */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 space-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ivory-300 pb-5">
+          <div>
+            <span className="eyebrow-label">Curated Jewellery</span>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-bhumi-900 mt-1">
+              Featured Swarna Pieces
+            </h2>
+          </div>
+          <Link
+            href="/swarna"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-bhumi-700 hover:text-swarna-700 transition-colors"
+          >
+            View complete Swarna catalogue
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="grid gap-7 md:grid-cols-3">
           {featuredProducts.map((item) => {
             const breakdown = calculateGoldPriceBreakdown({
               purity: item.purity,
@@ -305,85 +312,106 @@ export default async function HomePage() {
               gstPct: Number(item.gst_pct),
             });
             return (
-              <Card key={item.id} className="overflow-hidden flex flex-col">
-                <div className="aspect-[16/10] bg-swarna-50 border-b overflow-hidden">
+              <Link
+                key={item.id}
+                href={`/swarna/${item.slug}`}
+                className="group flex flex-col rounded-md border border-ivory-300 bg-card overflow-hidden luxury-card-hover"
+              >
+                <div className="aspect-[4/3] bg-swarna-50 border-b border-ivory-300 overflow-hidden">
                   <img
                     src={item.image_urls?.[0] || "/images/swarna-necklace.svg"}
                     alt={item.name}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                   />
                 </div>
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge variant="default">{item.purity}</Badge>
-                    <span className="text-xs text-muted-foreground">{item.city_name}</span>
+                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Badge variant="default">{item.purity}</Badge>
+                      <span className="text-xs text-muted-foreground">{item.city_name}</span>
+                    </div>
+                    <h3 className="font-serif text-xl font-semibold text-bhumi-900 group-hover:text-swarna-700 transition-colors">
+                      {item.name}
+                    </h3>
+                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                      <BadgeCheck className="h-3.5 w-3.5 text-swarna-600 shrink-0" />
+                      {item.shop_name}
+                    </p>
                   </div>
-                  <CardTitle className="text-base line-clamp-1 mt-1">{item.name}</CardTitle>
-                  <CardDescription className="line-clamp-1">{item.shop_name}</CardDescription>
-                </CardHeader>
-                <CardContent className="mt-auto space-y-3">
-                  <div className="flex items-baseline justify-between">
+                  <div className="flex items-baseline justify-between border-t border-ivory-300/70 pt-3">
                     <div>
-                      <span className="text-xs text-muted-foreground block">Estimated Total</span>
-                      <span className="text-lg font-bold text-foreground">
+                      <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground block">
+                        Est. Total
+                      </span>
+                      <span className="font-serif text-xl font-semibold text-bhumi-900">
                         {formatInr(breakdown.estimatedTotalInr)}
                       </span>
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {Number(item.net_gold_weight_g).toFixed(2)}g net gold
+                      {Number(item.net_gold_weight_g).toFixed(2)} g net
                     </span>
                   </div>
-                  <Button asChild size="sm" className="w-full">
-                    <Link href={`/swarna/${item.slug}`}>Inspect &amp; Enquire</Link>
-                  </Button>
-                </CardContent>
-              </Card>
+                </div>
+              </Link>
             );
           })}
         </div>
       </section>
 
-      {/* Featured Bhumi */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      {/* 5. Curated Bhumi Properties */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 space-y-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ivory-300 pb-5">
           <div>
-            <h2 className="text-2xl font-bold tracking-tight">Featured Odisha Properties</h2>
-            <p className="text-sm text-muted-foreground">
-              Verified seller partners with transparent RERA &amp; document review indicators.
-            </p>
+            <span className="eyebrow-label text-bhumi-600">Curated Real Estate</span>
+            <h2 className="font-editorial text-3xl sm:text-4xl font-semibold text-bhumi-900 mt-1">
+              Featured Odisha Properties
+            </h2>
           </div>
-          <Button variant="outline" size="sm" asChild>
-            <Link href="/bhumi">View All Properties</Link>
-          </Button>
+          <Link
+            href="/bhumi"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-bhumi-700 hover:text-bhumi-500 transition-colors"
+          >
+            View complete Bhumi catalogue
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
-        <div className="grid gap-5 md:grid-cols-3">
+
+        <div className="grid gap-7 md:grid-cols-3">
           {featuredProperties.map((prop) => (
-            <Card key={prop.id} className="overflow-hidden flex flex-col">
-              <div className="aspect-[16/10] bg-bhumi-50 border-b overflow-hidden">
+            <Link
+              key={prop.id}
+              href={`/bhumi/${prop.slug}`}
+              className="group flex flex-col rounded-md border border-ivory-300 bg-card overflow-hidden luxury-card-hover"
+            >
+              <div className="aspect-[4/3] bg-bhumi-50 border-b border-ivory-300 overflow-hidden">
                 <img
                   src={prop.image_urls?.[0] || "/images/bhumi-plot.svg"}
                   alt={prop.title}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               </div>
-              <CardHeader className="pb-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge variant="bhumi">{prop.property_type.replace("_", " ")}</Badge>
-                  <Badge variant="outline" className="text-[11px]">
-                    Docs: {prop.document_review_status.replaceAll("_", " ")}
-                  </Badge>
+              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge variant="bhumi">{prop.property_type.replaceAll("_", " ")}</Badge>
+                    <Badge variant="outline">
+                      Docs: {prop.document_review_status.replaceAll("_", " ")}
+                    </Badge>
+                  </div>
+                  <h3 className="font-serif text-xl font-semibold text-bhumi-900 line-clamp-2 group-hover:text-bhumi-600 transition-colors">
+                    {prop.title}
+                  </h3>
+                  <p className="text-xs text-muted-foreground flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 shrink-0 text-bhumi-600" />
+                    {prop.city_name}, {prop.district_name}
+                  </p>
                 </div>
-                <CardTitle className="text-base line-clamp-2 mt-1">{prop.title}</CardTitle>
-                <CardDescription className="flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 shrink-0" />
-                  {prop.city_name}, {prop.district_name}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="mt-auto space-y-3">
-                <div className="flex items-baseline justify-between">
+                <div className="flex items-baseline justify-between border-t border-ivory-300/70 pt-3">
                   <div>
-                    <span className="text-xs text-muted-foreground block">Asking Price</span>
-                    <span className="text-lg font-bold text-foreground">
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground block">
+                      Asking Price
+                    </span>
+                    <span className="font-serif text-xl font-semibold text-bhumi-900">
                       {formatInr(Number(prop.total_price_inr))}
                     </span>
                   </div>
@@ -392,83 +420,60 @@ export default async function HomePage() {
                     <div>{formatInr(Number(prop.price_per_sqft_inr))}/sq.ft</div>
                   </div>
                 </div>
-                <Button asChild variant="bhumi" size="sm" className="w-full">
-                  <Link href={`/bhumi/${prop.slug}`}>View Details &amp; Map</Link>
-                </Button>
-              </CardContent>
-            </Card>
+              </div>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Odisha Operational Footprint & Journey */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MapPin className="h-5 w-5 text-bhumi-600" />
-              Odisha Operational Coverage
-            </CardTitle>
-            <CardDescription>
-              Configurable statewide hierarchy (India &rarr; Odisha &rarr; District &rarr; City
-              &rarr; Locality).
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+      {/* 6. Editorial Journey Strip & Odisha Regional Footprint */}
+      <section className="border-t border-ivory-300 bg-ivory-100/75">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 space-y-10">
+          <div className="grid gap-6 sm:grid-cols-4 border-b border-ivory-300 pb-10">
+            {[
+              { n: "01", title: "Compare your options", desc: "Side-by-side making charges & ₹/sq.ft" },
+              { n: "02", title: "Understand the details", desc: "Separate seller & document reviews" },
+              { n: "03", title: "Visit with guidance", desc: "Coordinated showroom & site visits" },
+              { n: "04", title: "Connect with confidence", desc: "Audited booking & milestone tracking" },
+            ].map((step) => (
+              <div key={step.n} className="space-y-1">
+                <div className="font-serif text-2xl font-semibold text-swarna-600">{step.n}</div>
+                <div className="text-sm font-semibold text-bhumi-900">{step.title}</div>
+                <p className="text-xs text-muted-foreground">{step.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-editorial text-2xl font-semibold text-bhumi-900">
+                Odisha Operational Coverage
+              </h3>
+              <span className="text-xs text-muted-foreground">
+                Zero fabricated listings shown in upcoming expansion regions
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {cities.map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center justify-between rounded-lg border p-3 text-sm"
+                  className="rounded-md border border-ivory-300 bg-card px-4 py-3 flex flex-col justify-between gap-2"
                 >
                   <div>
-                    <div className="font-semibold">{c.name}</div>
-                    <div className="text-xs text-muted-foreground">{c.district_name} District</div>
+                    <div className="text-sm font-semibold text-bhumi-900">{c.name}</div>
+                    <div className="text-[11px] text-muted-foreground">{c.district_name}</div>
                   </div>
                   <Badge
-                    variant={
-                      c.is_pilot ? "success" : c.is_operational ? "bhumi" : "outline"
-                    }
+                    variant={c.is_pilot ? "success" : c.is_operational ? "bhumi" : "outline"}
+                    className="w-fit"
                   >
-                    {c.is_pilot
-                      ? "Pilot Active"
-                      : c.is_operational
-                      ? "Operational"
-                      : "Upcoming"}
+                    {c.is_pilot ? "Pilot Active" : c.is_operational ? "Operational" : "Upcoming"}
                   </Badge>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-swarna-600" />
-              How SwarnaBhumi Brokerage Works
-            </CardTitle>
-            <CardDescription>
-              Guided end-to-end transaction support without blind checkouts.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 text-sm">
-            {[
-              "1. Discover Verified Listings",
-              "2. Compare Rates & Specs",
-              "3. Inspect Verification Docs",
-              "4. Connect with Local Rep",
-              "5. Showroom or Site Visit",
-              "6. Assisted Negotiation",
-              "7. Booking Request & Terms",
-              "8. Seller Invoice & Completion",
-            ].map((step) => (
-              <div key={step} className="rounded-lg border bg-muted/40 p-3 font-medium">
-                {step}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </section>
     </div>
   );

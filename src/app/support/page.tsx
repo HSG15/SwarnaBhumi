@@ -22,7 +22,13 @@ export default function SupportPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [messages, setMessages] = useState<
-    Array<{ id: string; sender_name: string; message_text: string; is_staff_reply: boolean; created_at: string }>
+    Array<{
+      id: string;
+      sender_name: string;
+      message_text: string;
+      is_staff_reply: boolean;
+      created_at: string;
+    }>
   >([]);
   const [unauth, setUnauth] = useState(false);
 
@@ -94,11 +100,13 @@ export default function SupportPage() {
 
   if (unauth) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
-        <LifeBuoy className="mx-auto h-10 w-10 text-swarna-600" />
-        <h1 className="text-2xl font-bold">SwarnaBhumi Support Desk</h1>
+      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
+        <LifeBuoy className="mx-auto h-10 w-10 text-swarna-700" />
+        <h1 className="font-editorial text-3xl font-semibold text-bhumi-900">
+          SwarnaBhumi Support Desk
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Please sign in to raise support tickets and communicate with our brokerage support team.
+          Sign in to raise support tickets and communicate with our brokerage support team.
         </p>
         <Button asChild>
           <Link href="/login">Sign In</Link>
@@ -108,24 +116,30 @@ export default function SupportPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Customer Support &amp; Help Desk</h1>
-        <p className="text-sm text-muted-foreground">
-          Raise tickets for enquiry follow-ups, verification clarifications, or booking help.
-        </p>
-      </div>
+    <div className="bg-ivory-50/40 min-h-[calc(100vh-5rem)]">
+      <section className="border-b border-ivory-300 bg-ivory-100">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-1.5">
+          <span className="eyebrow-label">Concierge Support</span>
+          <h1 className="font-editorial text-4xl font-semibold text-bhumi-900">
+            Customer Support &amp; Help Desk
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Raise tickets for enquiry follow-ups, verification clarifications, or booking
+            assistance.
+          </p>
+        </div>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 grid gap-7 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <MessageSquarePlus className="h-5 w-5 text-swarna-600" />
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <MessageSquarePlus className="h-5 w-5 text-swarna-700" />
               New Support Ticket
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleCreateTicket} className="space-y-3">
+            <form onSubmit={handleCreateTicket} className="space-y-3.5">
               <div>
                 <Label>Subject</Label>
                 <Input
@@ -133,7 +147,7 @@ export default function SupportPage() {
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   placeholder="Summary of your question"
-                  className="mt-1"
+                  className="mt-1.5"
                 />
               </div>
               <div>
@@ -141,7 +155,7 @@ export default function SupportPage() {
                 <Select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="mt-1"
+                  className="mt-1.5"
                 >
                   <option value="general">General Enquiry</option>
                   <option value="swarna_verification">Swarna BIS / Pricing Query</option>
@@ -156,7 +170,7 @@ export default function SupportPage() {
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder="Describe your request..."
-                  className="mt-1"
+                  className="mt-1.5"
                 />
               </div>
               <Button type="submit" className="w-full">
@@ -168,7 +182,7 @@ export default function SupportPage() {
 
         <Card className="lg:col-span-7">
           <CardHeader>
-            <CardTitle>Your Tickets &amp; Conversation</CardTitle>
+            <CardTitle className="text-2xl">Your Tickets &amp; Conversation</CardTitle>
             <CardDescription>Select a ticket to view replies.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -178,12 +192,16 @@ export default function SupportPage() {
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedId(t.id)}
-                  className={`rounded-lg border px-3 py-2 text-left text-xs ${
-                    selectedId === t.id ? "border-primary bg-accent" : "hover:bg-muted"
+                  className={`rounded-[4px] border px-3.5 py-2 text-left text-xs transition-colors ${
+                    selectedId === t.id
+                      ? "border-bhumi-700 bg-ivory-100"
+                      : "border-ivory-300 hover:bg-ivory-50"
                   }`}
                 >
-                  <div className="font-semibold">{t.ticket_code}: {t.subject}</div>
-                  <Badge variant="outline" className="mt-1 text-[10px]">
+                  <div className="font-semibold text-bhumi-900">
+                    {t.ticket_code}: {t.subject}
+                  </div>
+                  <Badge variant="outline" className="mt-1">
                     {t.status}
                   </Badge>
                 </button>
@@ -194,18 +212,18 @@ export default function SupportPage() {
             </div>
 
             {selectedId && (
-              <div className="border-t pt-4 space-y-3">
+              <div className="border-t border-ivory-300 pt-4 space-y-3">
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {messages.map((m) => (
                     <div
                       key={m.id}
-                      className={`rounded-lg p-3 text-sm ${
+                      className={`rounded-[4px] p-3.5 text-sm border ${
                         m.is_staff_reply
-                          ? "bg-bhumi-50 border border-bhumi-200"
-                          : "bg-muted/50 border"
+                          ? "bg-bhumi-50 border-bhumi-200"
+                          : "bg-ivory-50 border-ivory-300"
                       }`}
                     >
-                      <div className="text-xs font-semibold">
+                      <div className="text-xs font-semibold text-bhumi-900">
                         {m.sender_name} {m.is_staff_reply ? "(SwarnaBhumi Staff)" : ""}
                       </div>
                       <p className="mt-1">{m.message_text}</p>

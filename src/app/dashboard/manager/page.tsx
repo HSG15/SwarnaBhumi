@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRightLeft, MapPinned } from "lucide-react";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,9 +63,9 @@ export default function ManagerDashboardPage() {
 
   if (unauth) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center space-y-4">
+      <div className="mx-auto max-w-lg px-4 py-20 text-center space-y-4">
         <MapPinned className="mx-auto h-10 w-10 text-bhumi-600" />
-        <h1 className="text-2xl font-bold">Area / City Manager Portal</h1>
+        <h1 className="font-editorial text-3xl font-semibold">Area / City Manager Portal</h1>
         <Button asChild>
           <Link href="/login">Sign In as Area Manager</Link>
         </Button>
@@ -73,23 +74,23 @@ export default function ManagerDashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Area &amp; City Operations</h1>
-        <p className="text-sm text-muted-foreground">
-          Monitor assigned territory leads, rep workloads, and rebalance assignments.
-        </p>
-      </div>
-
+    <DashboardShell
+      eyebrow="Regional Supervision"
+      title="Area & City Operations"
+      subtitle="Monitor assigned territory leads, representative workloads, and rebalance assignments."
+      badgeText="Territory Manager"
+    >
       {msg && (
-        <div className="rounded-lg border bg-accent px-4 py-2.5 text-sm font-medium">{msg}</div>
+        <div className="rounded-[4px] border border-swarna-200 bg-swarna-50 px-4 py-3 text-sm font-medium text-bhumi-900">
+          {msg}
+        </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <ArrowRightLeft className="h-5 w-5 text-swarna-600" />
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <ArrowRightLeft className="h-5 w-5 text-swarna-700" />
               Reassign Territory Lead
             </CardTitle>
             <CardDescription>
@@ -101,7 +102,8 @@ export default function ManagerDashboardPage() {
               <Select value={assignLeadId} onChange={(e) => setAssignLeadId(e.target.value)}>
                 {leads.map((l) => (
                   <option key={String(l.id)} value={String(l.id)}>
-                    {String(l.lead_code)} — {String(l.customer_name)} ({String(l.city_name || "Odisha")})
+                    {String(l.lead_code)} — {String(l.customer_name)} (
+                    {String(l.city_name || "Odisha")})
                   </option>
                 ))}
               </Select>
@@ -128,13 +130,16 @@ export default function ManagerDashboardPage() {
 
         <Card className="lg:col-span-7">
           <CardHeader>
-            <CardTitle className="text-lg">Territory Sales Representatives</CardTitle>
+            <CardTitle className="text-2xl">Territory Sales Representatives</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5 text-sm">
             {reps.map((r) => (
-              <div key={String(r.id)} className="rounded-lg border p-3 flex justify-between items-center">
+              <div
+                key={String(r.id)}
+                className="rounded-[4px] border border-ivory-300 bg-ivory-50/50 p-3.5 flex justify-between items-center"
+              >
                 <div>
-                  <div className="font-semibold">{String(r.full_name)}</div>
+                  <div className="font-semibold text-bhumi-900">{String(r.full_name)}</div>
                   <div className="text-xs text-muted-foreground">
                     {String(r.employee_code)} &middot; Vertical: {String(r.supported_vertical)}
                   </div>
@@ -155,29 +160,29 @@ export default function ManagerDashboardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Territory Leads ({leads.length})</CardTitle>
+          <CardTitle className="text-2xl">Territory Leads ({leads.length})</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
-                <th className="p-2">Code</th>
-                <th className="p-2">Customer</th>
-                <th className="p-2">Vertical</th>
-                <th className="p-2">City</th>
-                <th className="p-2">Assigned Rep</th>
-                <th className="p-2">Status</th>
+              <tr className="border-b border-ivory-300 text-left text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+                <th className="p-3">Code</th>
+                <th className="p-3">Customer</th>
+                <th className="p-3">Vertical</th>
+                <th className="p-3">City</th>
+                <th className="p-3">Assigned Rep</th>
+                <th className="p-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-ivory-300/70">
               {leads.map((l) => (
                 <tr key={String(l.id)}>
-                  <td className="p-2 font-medium">{String(l.lead_code)}</td>
-                  <td className="p-2">{String(l.customer_name)}</td>
-                  <td className="p-2 uppercase text-xs">{String(l.vertical)}</td>
-                  <td className="p-2">{String(l.city_name || "—")}</td>
-                  <td className="p-2">{String(l.assigned_rep_name || "Unassigned")}</td>
-                  <td className="p-2">
+                  <td className="p-3 font-medium text-bhumi-900">{String(l.lead_code)}</td>
+                  <td className="p-3">{String(l.customer_name)}</td>
+                  <td className="p-3 uppercase text-xs">{String(l.vertical)}</td>
+                  <td className="p-3">{String(l.city_name || "—")}</td>
+                  <td className="p-3">{String(l.assigned_rep_name || "Unassigned")}</td>
+                  <td className="p-3">
                     <Badge variant="outline">{String(l.status)}</Badge>
                   </td>
                 </tr>
@@ -186,6 +191,6 @@ export default function ManagerDashboardPage() {
           </table>
         </CardContent>
       </Card>
-    </div>
+    </DashboardShell>
   );
 }
