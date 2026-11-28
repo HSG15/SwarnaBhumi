@@ -13,10 +13,19 @@ import { seedDatabase } from "@/lib/db/seed";
 import { createSupabaseAdminClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AppRole, SessionUser } from "@/lib/types/domain";
 
+let inFlightSeed: Promise<ReturnType<typeof getLocalPg> extends Promise<infer T> ? T : never> | null = null;
+
 async function ensureLocalSeedReady() {
-  const pg = await getLocalPg();
-  await seedDatabase(pg);
-  return pg;
+  if (!inFlightSeed) {
+    inFlightSeed = (async () => {
+      const pg = await getLocalPg();
+      await seedDatabase(pg);
+      return pg;
+    })().finally(() => {
+      inFlightSeed = null;
+    });
+  }
+  return inFlightSeed;
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
@@ -54,13 +63,14 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   }
 
   // local-pg mode
-  await ensureLocalSeedReady();
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) return null;
 
   const payload = verifySessionToken(rawToken);
   if (!payload) return null;
+
+  await ensureLocalSeedReady();
 
   const profile = await queryOne<{
     id: string;

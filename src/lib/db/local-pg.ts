@@ -80,32 +80,39 @@ export async function getLocalPg(overrideDataDir?: string): Promise<PGlite> {
   const targetDir =
     overrideDataDir ?? process.env.SWARNABHUMI_PGDATA_DIR ?? defaultDir;
 
-  if (
-    globalForPg.__swarnabhumiPg &&
-    globalForPg.__swarnabhumiPgDataDir === targetDir
-  ) {
-    if (globalForPg.__swarnabhumiPgInitPromise) {
-      await globalForPg.__swarnabhumiPgInitPromise;
+  if (globalForPg.__swarnabhumiPgDataDir === targetDir) {
+    if (globalForPg.__swarnabhumiPg) {
+      return globalForPg.__swarnabhumiPg;
     }
-    return globalForPg.__swarnabhumiPg;
+    if (globalForPg.__swarnabhumiPgInitPromise) {
+      return globalForPg.__swarnabhumiPgInitPromise;
+    }
   }
 
+  globalForPg.__swarnabhumiPgDataDir = targetDir;
+  globalForPg.__swarnabhumiPg = undefined;
+
   const initPromise = (async () => {
-    let pg: PGlite;
-    if (targetDir === "memory://") {
-      pg = new PGlite();
-    } else {
-      const absDir = path.isAbsolute(targetDir)
-        ? targetDir
-        : path.join(process.cwd(), targetDir);
-      fs.mkdirSync(absDir, { recursive: true });
-      pg = new PGlite(absDir);
+    try {
+      let pg: PGlite;
+      if (targetDir === "memory://") {
+        pg = new PGlite();
+      } else {
+        const absDir = path.isAbsolute(targetDir)
+          ? targetDir
+          : path.join(process.cwd(), targetDir);
+        fs.mkdirSync(absDir, { recursive: true });
+        pg = new PGlite(absDir);
+      }
+      await pg.waitReady;
+      await initializeSchemaOnPglite(pg);
+      globalForPg.__swarnabhumiPg = pg;
+      return pg;
+    } catch (err) {
+      globalForPg.__swarnabhumiPgInitPromise = undefined;
+      globalForPg.__swarnabhumiPg = undefined;
+      throw err;
     }
-    await pg.waitReady;
-    await initializeSchemaOnPglite(pg);
-    globalForPg.__swarnabhumiPg = pg;
-    globalForPg.__swarnabhumiPgDataDir = targetDir;
-    return pg;
   })();
 
   globalForPg.__swarnabhumiPgInitPromise = initPromise;

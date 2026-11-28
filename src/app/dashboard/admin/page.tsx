@@ -417,15 +417,30 @@ export default function AdminDashboardPage() {
                 <CardTitle className="text-2xl">CRM Pipeline Funnel</CardTitle>
               </CardHeader>
               <CardContent className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={overview?.statusFunnel ?? []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E8E1D1" />
-                    <XAxis dataKey="status" tick={{ fontSize: 10, fill: "#5F6660" }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#5F6660" }} />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="#1B4432" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {!overview ? (
+                  <div className="flex h-full items-center justify-center rounded-[4px] border border-dashed border-ivory-300 bg-ivory-50 text-xs text-muted-foreground">
+                    Loading CRM pipeline metrics...
+                  </div>
+                ) : overview.statusFunnel.length === 0 ? (
+                  <div className="flex h-full items-center justify-center rounded-[4px] border border-dashed border-ivory-300 bg-ivory-50 text-xs text-muted-foreground">
+                    No CRM leads recorded yet.
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={overview.statusFunnel}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E8E1D1" />
+                      <XAxis dataKey="status" tick={{ fontSize: 10, fill: "#5F6660" }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#5F6660" }} />
+                      <Tooltip />
+                      <Bar
+                        dataKey="count"
+                        fill="#1B4432"
+                        radius={[3, 3, 0, 0]}
+                        isAnimationActive={false}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </CardContent>
             </Card>
 
