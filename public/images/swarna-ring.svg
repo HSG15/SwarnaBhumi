@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" fill="#FDF8EC"/>
+  <circle cx="300" cy="210" r="76" stroke="#C6922C" stroke-width="16"/>
+  <polygon points="300,98 328,134 300,152 272,134" fill="#F0D797" stroke="#885B18" stroke-width="4"/>
+  <text x="300" y="345" text-anchor="middle" fill="#885B18" font-family="sans-serif" font-size="20" font-weight="600">18K Certified Ring</text>
+</svg>

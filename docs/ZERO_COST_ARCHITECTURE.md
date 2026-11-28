@@ -1,0 +1,15 @@
+# Zero-Cost Architecture & Service Audit
+
+SwarnaBhumi strictly complies with the **₹0 mandatory budget** constraint during development and initial MVP launch. No paid APIs, paid trials, credit-card-required tiers, or paid Redis/SMS/Map services are required.
+
+| Service / Dependency | Role in SwarnaBhumi | Cost Status | Free-Tier Limits | Credit Card Required? | Can Usage Generate Charges? | What Happens When Quota Exhausted? | Free Alternative |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Next.js / React / TypeScript / Tailwind / shadcn/ui / Recharts / Zod** | Full-stack web UI & API | 100% Free Open Source (MIT) | Unlimited (self-hosted/bundled) | No | No | N/A | N/A |
+| **PGlite (`@electric-sql/pglite`)** | Embedded local PostgreSQL for zero-cost dev & tests | 100% Free Open Source (Apache 2.0) | Local disk/RAM only | No | No | Local storage limits | Local native PostgreSQL 14/18 |
+| **Supabase Free Tier** | Cloud PostgreSQL, Auth, Storage | Free tier available | 500 MB DB, 50K MAUs, 1 GB file storage, 2 free active projects | No | No (projects pause or throttle rather than auto-charging without upgrade) | Project pauses / requests rejected until quota resets or upgrade explicitly approved | Self-hosted PostgreSQL + NextAuth/local sessions + S3-compatible MinIO |
+| **Vercel Hobby** (optional deployment) | Serverless Next.js hosting | Free for non-commercial / personal evaluation (verify commercial eligibility before production) | 100 GB bandwidth/mo, hobby limits | No | No auto-charges on Hobby | Deployments/requests throttled; note Hobby terms forbid commercial production — switch to free-tier VPS / self-hosted Node when commercializing | Self-hosted Node.js (`next start`) on local machine / Cloudflare Pages / Railway/Render/Oracle Always Free |
+| **Email Auth (Supabase Auth / Local scrypt)** | User registration & login | Free (bundled) | Supabase Free email rate limits (approx 2-4 emails/hr on built-in SMTP) | No | No | Built-in SMTP rate-limits auth emails; configure free-tier SMTP only when ready | Local password + session auth in dev |
+| **OpenStreetMap + Leaflet** | Property & city maps | 100% Free Open Source (BSD/ODbL) | Public OSM tile servers require fair-use User-Agent & light traffic (no bulk scraping) | No | No | Tiles rate-limited under heavy traffic -> fallback coordinate card displays | Self-hosted PMTiles / Protomaps static map tiles |
+| **Admin-Managed Gold Rates** | 18K/22K/24K rate display | ₹0 (Internal DB) | Unlimited | No | No | Admin updates rates with source & timestamp | Manual IBJA/MCX reference entry by admin |
+| **Demo / Manual Payment Recording** | Booking payment tracking | ₹0 (Internal DB) | Unlimited | No | No | Real money collection disabled in MVP | Future licensed RBI-compliant PG (Razorpay/Cashfree) post legal approval |
+| **Database-Backed Notifications & Rate Limits** | Notifications & API protection | ₹0 (PostgreSQL + memory) | Unlimited within DB quota | No | No | No Redis required | N/A |

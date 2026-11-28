@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" fill="#FDF8EC"/>
+  <circle cx="300" cy="190" r="105" fill="#F0D797" stroke="#A8761D" stroke-width="10"/>
+  <circle cx="300" cy="190" r="78" stroke="#885B18" stroke-width="3" stroke-dasharray="6 6"/>
+  <text x="300" y="198" text-anchor="middle" fill="#583914" font-family="serif" font-size="34" font-weight="700">999.9</text>
+  <text x="300" y="345" text-anchor="middle" fill="#885B18" font-family="sans-serif" font-size="20" font-weight="600">24K Pure Gold Bullion Coin</text>
+</svg>

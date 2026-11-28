@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" fill="#EFF7F2"/>
+  <polygon points="150,180 300,90 450,180" fill="#24704C"/>
+  <rect x="175" y="180" width="250" height="125" fill="#D8ECE0" stroke="#154630" stroke-width="5"/>
+  <rect x="270" y="225" width="60" height="80" fill="#1A583B"/>
+  <rect x="200" y="205" width="45" height="40" fill="#FFFFFF" stroke="#154630" stroke-width="3"/>
+  <rect x="355" y="205" width="45" height="40" fill="#FFFFFF" stroke="#154630" stroke-width="3"/>
+  <text x="300" y="355" text-anchor="middle" fill="#154630" font-family="sans-serif" font-size="20" font-weight="600">Bhumi Independent Duplex Home</text>
+</svg>

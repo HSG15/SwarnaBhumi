@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" fill="#EFF7F2"/>
+  <rect x="130" y="140" width="340" height="160" fill="#B4DAC4" stroke="#154630" stroke-width="6"/>
+  <line x1="90" y1="300" x2="510" y2="300" stroke="#1A583B" stroke-width="10"/>
+  <text x="300" y="225" text-anchor="middle" fill="#154630" font-family="sans-serif" font-size="24" font-weight="700">COMMERCIAL FRONTAGE</text>
+  <text x="300" y="355" text-anchor="middle" fill="#154630" font-family="sans-serif" font-size="20" font-weight="600">Main Road Commercial Plot</text>
+</svg>

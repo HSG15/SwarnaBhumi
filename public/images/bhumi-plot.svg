@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" fill="#EFF7F2"/>
+  <polygon points="120,250 300,140 480,220 300,310" fill="#B4DAC4" stroke="#1A583B" stroke-width="6"/>
+  <line x1="120" y1="250" x2="120" y2="270" stroke="#1A583B" stroke-width="4"/>
+  <line x1="300" y1="310" x2="300" y2="330" stroke="#1A583B" stroke-width="4"/>
+  <line x1="480" y1="220" x2="480" y2="240" stroke="#1A583B" stroke-width="4"/>
+  <text x="300" y="365" text-anchor="middle" fill="#154630" font-family="sans-serif" font-size="20" font-weight="600">Bhumi Demarcated Residential Plot</text>
+</svg>

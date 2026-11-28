@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" fill="none">
+  <rect width="600" height="400" fill="#FDF8EC"/>
+  <circle cx="300" cy="200" r="140" fill="#F8ECCD"/>
+  <path d="M210 150 C210 265, 390 265, 390 150" stroke="#C6922C" stroke-width="14" stroke-linecap="round"/>
+  <path d="M235 160 C235 235, 365 235, 365 160" stroke="#A8761D" stroke-width="6" stroke-dasharray="10 8"/>
+  <circle cx="300" cy="245" r="18" fill="#C6922C"/>
+  <circle cx="300" cy="245" r="8" fill="#FFF8E6"/>
+  <text x="300" y="345" text-anchor="middle" fill="#885B18" font-family="sans-serif" font-size="20" font-weight="600">Swarna Heritage 22K Jewellery</text>
+</svg>
