@@ -1,12 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { HttpError } from "@/lib/api/http";
-import { getLocalPg, queryOne, queryRows } from "@/lib/db/local-pg";
+import { getBackendMode, getLocalPg, queryOne, queryRows } from "@/lib/db/local-pg";
 import { createNotification, writeAuditLog } from "@/lib/services/audit";
+import {
+  sendCustomerEnquiryConfirmationEmail,
+  sendShowroomAppointmentConfirmationEmail,
+  sendSiteVisitConfirmationEmail,
+  sendVerticalAdminNewEnquiryEmail,
+} from "@/lib/services/email";
 import {
   selectBestRepresentative,
   type AssignmentCandidate,
   type AssignmentRuleConfig,
 } from "@/lib/services/lead-assignment";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import type { BusinessVertical, LeadStatus, SessionUser } from "@/lib/types/domain";
 
 export interface LeadRecord {
@@ -65,13 +72,308 @@ export async function createLeadWithAutoAssignment(params: {
   preferredVisitDate?: string | null;
   appointmentType?: "showroom_visit" | "product_reservation";
 }) {
-  const pg = await getLocalPg();
-
   let partnerId = params.partnerId ?? null;
   let goldShopId = params.goldShopId ?? null;
   let districtId = params.districtId ?? null;
   let cityId = params.cityId ?? null;
   let localityId = params.localityId ?? null;
+
+  let itemName = params.vertical === "swarna" ? "Swarna Jewellery Enquiry" : "Bhumi Property Enquiry";
+  let shopName = "Partner Showroom";
+  let locationName: string | null = null;
+
+  const isSupabase = getBackendMode() === "supabase";
+
+  if (isSupabase) {
+    const admin = createSupabaseAdminClient();
+
+    if (params.jewelleryProductId) {
+      const { data: prod } = await admin
+        .from("jewellery_products")
+        .select("name, shop_id, gold_shops!inner(name, partner_id, district_id, city_id, locality_id, cities(name))")
+        .eq("id", params.jewelleryProductId)
+        .maybeSingle();
+      if (!prod) throw new HttpError(404, "Referenced jewellery product was not found.");
+      const gs = (prod.gold_shops as unknown as Record<string, unknown>) ?? {};
+      const ct = (gs.cities as Record<string, unknown>) ?? {};
+      goldShopId = String(prod.shop_id);
+      partnerId = String(gs.partner_id ?? "");
+      districtId = districtId ?? ((gs.district_id as string | null) ?? null);
+      cityId = cityId ?? ((gs.city_id as string | null) ?? null);
+      localityId = localityId ?? ((gs.locality_id as string | null) ?? null);
+      itemName = String(prod.name);
+      shopName = String(gs.name ?? shopName);
+      locationName = String(ct.name ?? "") || null;
+    } else if (goldShopId) {
+      const { data: shop } = await admin
+        .from("gold_shops")
+        .select("name, partner_id, district_id, city_id, locality_id, cities(name)")
+        .eq("id", goldShopId)
+        .maybeSingle();
+      if (!shop) throw new HttpError(404, "Referenced gold shop was not found.");
+      const ct = (shop.cities as unknown as Record<string, unknown>) ?? {};
+      partnerId = String(shop.partner_id);
+      districtId = districtId ?? ((shop.district_id as string | null) ?? null);
+      cityId = cityId ?? ((shop.city_id as string | null) ?? null);
+      localityId = localityId ?? ((shop.locality_id as string | null) ?? null);
+      shopName = String(shop.name);
+      itemName = shopName;
+      locationName = String(ct.name ?? "") || null;
+    } else if (params.propertyId) {
+      const { data: prop } = await admin
+        .from("properties")
+        .select("title, partner_id, district_id, city_id, locality_id, cities(name)")
+        .eq("id", params.propertyId)
+        .maybeSingle();
+      if (!prop) throw new HttpError(404, "Referenced property was not found.");
+      const ct = (prop.cities as unknown as Record<string, unknown>) ?? {};
+      partnerId = String(prop.partner_id);
+      districtId = districtId ?? ((prop.district_id as string | null) ?? null);
+      cityId = cityId ?? ((prop.city_id as string | null) ?? null);
+      localityId = localityId ?? ((prop.locality_id as string | null) ?? null);
+      itemName = String(prop.title);
+      locationName = String(ct.name ?? "") || null;
+    }
+
+    const [{ data: rulesRaw }, { data: repsRaw }, { data: territoriesRaw }, { data: activeLeadCounts }] =
+      await Promise.all([
+        admin.from("assignment_rules").select("*").eq("is_active", true).order("priority"),
+        admin
+          .from("sales_representatives")
+          .select("*")
+          .eq("is_active", true)
+          .eq("is_area_manager", false),
+        admin.from("sales_territories").select("rep_id, district_id, city_id"),
+        admin
+          .from("leads")
+          .select("assigned_rep_id, status")
+          .not("assigned_rep_id", "is", null)
+          .not("status", "in", "(TRANSACTION_COMPLETED,CANCELLED,NOT_INTERESTED)"),
+      ]);
+
+    const repCountMap = new Map<string, number>();
+    for (const row of activeLeadCounts ?? []) {
+      const rId = String(row.assigned_rep_id);
+      repCountMap.set(rId, (repCountMap.get(rId) ?? 0) + 1);
+    }
+
+    const rules: AssignmentRuleConfig[] = (rulesRaw ?? []).map((r) => ({
+      id: String(r.id),
+      ruleName: String(r.rule_name),
+      vertical: r.vertical,
+      districtId: r.district_id,
+      cityId: r.city_id,
+      mode: r.mode,
+      allowBusyFallback: Boolean(r.allow_busy_fallback),
+      priority: Number(r.priority),
+    }));
+
+    const candidates: AssignmentCandidate[] = (repsRaw ?? []).map((rep) => ({
+      repId: String(rep.id),
+      userId: String(rep.user_id),
+      supportedVertical: rep.supported_vertical,
+      availabilityStatus: rep.availability_status,
+      maxActiveLeads: Number(rep.max_active_leads),
+      currentActiveLeads: repCountMap.get(String(rep.id)) ?? 0,
+      lastAssignedAt: rep.last_assigned_at,
+      territories: (territoriesRaw ?? [])
+        .filter((t) => t.rep_id === rep.id)
+        .map((t) => ({ districtId: t.district_id, cityId: t.city_id })),
+    }));
+
+    const decision = selectBestRepresentative({
+      vertical: params.vertical,
+      districtId,
+      cityId,
+      rules,
+      candidates,
+    });
+
+    const leadId = randomUUID();
+    const leadCode = await generateLeadCode(params.vertical);
+    const initialStatus: LeadStatus = params.preferredVisitDate ? "VISIT_SCHEDULED" : "NEW";
+
+    const { error: leadErr } = await admin.from("leads").insert({
+      id: leadId,
+      lead_code: leadCode,
+      customer_id: params.actor?.id ?? null,
+      customer_name: params.customerName,
+      customer_email: params.customerEmail,
+      customer_phone: params.customerPhone,
+      vertical: params.vertical,
+      gold_shop_id: goldShopId,
+      jewellery_product_id: params.jewelleryProductId ?? null,
+      property_id: params.propertyId ?? null,
+      partner_id: partnerId,
+      assigned_rep_id: decision.assignedRepId,
+      district_id: districtId,
+      city_id: cityId,
+      locality_id: localityId,
+      lead_source: params.leadSource,
+      status: initialStatus,
+      priority: params.priority,
+      customer_requirements: params.customerRequirements ?? null,
+      budget_min_inr: params.budgetMinInr ?? null,
+      budget_max_inr: params.budgetMaxInr ?? null,
+    });
+    if (leadErr) throw new HttpError(400, leadErr.message);
+
+    await admin.from("lead_assignments").insert({
+      lead_id: leadId,
+      previous_rep_id: null,
+      new_rep_id: decision.assignedRepId,
+      assignment_mode: decision.mode,
+      rule_id: decision.ruleId,
+      assigned_by: params.actor?.id ?? null,
+      reason: decision.reason,
+    });
+
+    await admin.from("lead_activities").insert({
+      lead_id: leadId,
+      actor_id: params.actor?.id ?? null,
+      activity_type: "lead_created",
+      summary: `Enquiry ${leadCode} submitted for ${
+        params.vertical === "swarna" ? "Swarna Gold & Jewellery" : "Bhumi Real Estate"
+      }`,
+      customer_visible: true,
+    });
+
+    if (decision.assignedRepId) {
+      await admin
+        .from("sales_representatives")
+        .update({ last_assigned_at: new Date().toISOString() })
+        .eq("id", decision.assignedRepId);
+      await admin.from("lead_activities").insert({
+        lead_id: leadId,
+        actor_id: params.actor?.id ?? null,
+        activity_type: "rep_assigned",
+        summary: "SwarnaBhumi representative assigned to coordinate your request",
+        customer_visible: true,
+      });
+    }
+
+    let visitId: string | null = null;
+    if (params.preferredVisitDate) {
+      const visitDateIso = new Date(params.preferredVisitDate).toISOString();
+      if (params.vertical === "bhumi" && params.propertyId) {
+        visitId = randomUUID();
+        await admin.from("site_visits").insert({
+          id: visitId,
+          lead_id: leadId,
+          property_id: params.propertyId,
+          customer_id: params.actor?.id ?? null,
+          rep_id: decision.assignedRepId,
+          partner_id: partnerId,
+          scheduled_at: visitDateIso,
+          status: "requested",
+        });
+      } else if (params.vertical === "swarna" && goldShopId) {
+        visitId = randomUUID();
+        await admin.from("showroom_appointments").insert({
+          id: visitId,
+          lead_id: leadId,
+          gold_shop_id: goldShopId,
+          jewellery_product_id: params.jewelleryProductId ?? null,
+          customer_id: params.actor?.id ?? null,
+          rep_id: decision.assignedRepId,
+          partner_id: partnerId,
+          appointment_type: params.appointmentType ?? "showroom_visit",
+          scheduled_at: visitDateIso,
+          status: "requested",
+        });
+      }
+      await admin.from("lead_activities").insert({
+        lead_id: leadId,
+        actor_id: params.actor?.id ?? null,
+        activity_type: "visit_requested",
+        summary: "Visit / showroom appointment requested",
+        customer_visible: true,
+      });
+    }
+
+    if (decision.assignedRepId) {
+      const repUser = candidates.find((c) => c.repId === decision.assignedRepId);
+      if (repUser) {
+        await createNotification({
+          userId: repUser.userId,
+          title: `New Lead Assigned: ${leadCode}`,
+          body: `${params.customerName} submitted a ${params.vertical.toUpperCase()} enquiry.`,
+          category: "crm",
+          linkUrl: "/dashboard/sales",
+        });
+      }
+    }
+
+    await writeAuditLog({
+      actorId: params.actor?.id ?? null,
+      action: "lead_created",
+      entityType: params.vertical === "swarna" ? "swarna_lead" : "bhumi_lead",
+      entityId: leadId,
+      details: {
+        leadCode,
+        vertical: params.vertical,
+        assignedRepId: decision.assignedRepId,
+      },
+    });
+
+    // Brevo transactional email notifications (fail-safe & logged)
+    await sendCustomerEnquiryConfirmationEmail({
+      to: params.customerEmail,
+      customerName: params.customerName,
+      leadCode,
+      vertical: params.vertical,
+      itemName,
+      locationName,
+      requirements: params.customerRequirements,
+      leadId,
+    });
+    await sendVerticalAdminNewEnquiryEmail({
+      vertical: params.vertical,
+      leadCode,
+      customerName: params.customerName,
+      customerEmail: params.customerEmail,
+      customerPhone: params.customerPhone,
+      itemName,
+      locationName,
+      requirements: params.customerRequirements,
+      leadId,
+    });
+    if (params.preferredVisitDate && visitId) {
+      if (params.vertical === "swarna") {
+        await sendShowroomAppointmentConfirmationEmail({
+          to: params.customerEmail,
+          customerName: params.customerName,
+          leadCode,
+          shopName,
+          productName: itemName,
+          scheduledAt: new Date(params.preferredVisitDate).toISOString(),
+          status: "requested",
+          appointmentId: visitId,
+        });
+      } else {
+        await sendSiteVisitConfirmationEmail({
+          to: params.customerEmail,
+          customerName: params.customerName,
+          leadCode,
+          propertyTitle: itemName,
+          scheduledAt: new Date(params.preferredVisitDate).toISOString(),
+          status: "requested",
+          visitId,
+        });
+      }
+    }
+
+    return {
+      id: leadId,
+      leadCode,
+      status: initialStatus,
+      assignedRepId: decision.assignedRepId,
+      assignmentReason: decision.reason,
+    };
+  }
+
+  // Local-PG path
+  const pg = await getLocalPg();
 
   if (params.jewelleryProductId) {
     const prod = await queryOne<{
@@ -81,10 +383,14 @@ export async function createLeadWithAutoAssignment(params: {
       city_id: string;
       locality_id: string | null;
       name: string;
+      shop_name: string;
+      city_name: string;
     }>(
-      `SELECT jp.shop_id, gs.partner_id, gs.district_id, gs.city_id, gs.locality_id, jp.name
+      `SELECT jp.shop_id, gs.partner_id, gs.district_id, gs.city_id, gs.locality_id, jp.name,
+              gs.name AS shop_name, c.name AS city_name
        FROM public.jewellery_products jp
        JOIN public.gold_shops gs ON gs.id = jp.shop_id
+       LEFT JOIN public.cities c ON c.id = gs.city_id
        WHERE jp.id = $1`,
       [params.jewelleryProductId]
     );
@@ -94,14 +400,20 @@ export async function createLeadWithAutoAssignment(params: {
     districtId = districtId ?? prod.district_id;
     cityId = cityId ?? prod.city_id;
     localityId = localityId ?? prod.locality_id;
+    itemName = prod.name;
+    shopName = prod.shop_name;
+    locationName = prod.city_name ?? null;
   } else if (goldShopId) {
     const shop = await queryOne<{
       partner_id: string;
       district_id: string | null;
       city_id: string;
       locality_id: string | null;
+      name: string;
+      city_name: string;
     }>(
-      `SELECT partner_id, district_id, city_id, locality_id FROM public.gold_shops WHERE id = $1`,
+      `SELECT gs.partner_id, gs.district_id, gs.city_id, gs.locality_id, gs.name, c.name AS city_name
+       FROM public.gold_shops gs LEFT JOIN public.cities c ON c.id = gs.city_id WHERE gs.id = $1`,
       [goldShopId]
     );
     if (!shop) throw new HttpError(404, "Referenced gold shop was not found.");
@@ -109,14 +421,20 @@ export async function createLeadWithAutoAssignment(params: {
     districtId = districtId ?? shop.district_id;
     cityId = cityId ?? shop.city_id;
     localityId = localityId ?? shop.locality_id;
+    shopName = shop.name;
+    itemName = shop.name;
+    locationName = shop.city_name ?? null;
   } else if (params.propertyId) {
     const prop = await queryOne<{
       partner_id: string;
       district_id: string;
       city_id: string;
       locality_id: string | null;
+      title: string;
+      city_name: string;
     }>(
-      `SELECT partner_id, district_id, city_id, locality_id FROM public.properties WHERE id = $1`,
+      `SELECT p.partner_id, p.district_id, p.city_id, p.locality_id, p.title, c.name AS city_name
+       FROM public.properties p LEFT JOIN public.cities c ON c.id = p.city_id WHERE p.id = $1`,
       [params.propertyId]
     );
     if (!prop) throw new HttpError(404, "Referenced property was not found.");
@@ -124,9 +442,10 @@ export async function createLeadWithAutoAssignment(params: {
     districtId = districtId ?? prop.district_id;
     cityId = cityId ?? prop.city_id;
     localityId = localityId ?? prop.locality_id;
+    itemName = prop.title;
+    locationName = prop.city_name ?? null;
   }
 
-  // Load rules & rep pool
   const rulesRaw = await queryRows<{
     id: string;
     rule_name: string;
@@ -200,6 +519,7 @@ export async function createLeadWithAutoAssignment(params: {
   const leadId = randomUUID();
   const leadCode = await generateLeadCode(params.vertical);
   const initialStatus: LeadStatus = params.preferredVisitDate ? "VISIT_SCHEDULED" : "NEW";
+  let visitId: string | null = null;
 
   await pg.exec("BEGIN");
   try {
@@ -273,10 +593,12 @@ export async function createLeadWithAutoAssignment(params: {
     if (params.preferredVisitDate) {
       const visitDateIso = new Date(params.preferredVisitDate).toISOString();
       if (params.vertical === "bhumi" && params.propertyId) {
+        visitId = randomUUID();
         await pg.query(
-          `INSERT INTO public.site_visits (lead_id, property_id, customer_id, rep_id, partner_id, scheduled_at, status)
-           VALUES ($1,$2,$3,$4,$5,$6,'requested')`,
+          `INSERT INTO public.site_visits (id, lead_id, property_id, customer_id, rep_id, partner_id, scheduled_at, status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,'requested')`,
           [
+            visitId,
             leadId,
             params.propertyId,
             params.actor?.id ?? null,
@@ -286,10 +608,12 @@ export async function createLeadWithAutoAssignment(params: {
           ]
         );
       } else if (params.vertical === "swarna" && goldShopId) {
+        visitId = randomUUID();
         await pg.query(
-          `INSERT INTO public.showroom_appointments (lead_id, gold_shop_id, jewellery_product_id, customer_id, rep_id, partner_id, appointment_type, scheduled_at, status)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'requested')`,
+          `INSERT INTO public.showroom_appointments (id, lead_id, gold_shop_id, jewellery_product_id, customer_id, rep_id, partner_id, appointment_type, scheduled_at, status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'requested')`,
           [
+            visitId,
             leadId,
             goldShopId,
             params.jewelleryProductId ?? null,
@@ -314,7 +638,6 @@ export async function createLeadWithAutoAssignment(params: {
     throw err;
   }
 
-  // Post-commit notifications
   if (decision.assignedRepId) {
     const repUser = candidates.find((c) => c.repId === decision.assignedRepId);
     if (repUser) {
@@ -360,7 +683,7 @@ export async function createLeadWithAutoAssignment(params: {
   await writeAuditLog({
     actorId: params.actor?.id ?? null,
     action: "lead_created",
-    entityType: "lead",
+    entityType: params.vertical === "swarna" ? "swarna_lead" : "bhumi_lead",
     entityId: leadId,
     details: {
       leadCode,
@@ -369,6 +692,53 @@ export async function createLeadWithAutoAssignment(params: {
       assignmentMode: decision.mode,
     },
   });
+
+  // Brevo transactional emails (fail-safe & logged)
+  await sendCustomerEnquiryConfirmationEmail({
+    to: params.customerEmail,
+    customerName: params.customerName,
+    leadCode,
+    vertical: params.vertical,
+    itemName,
+    locationName,
+    requirements: params.customerRequirements,
+    leadId,
+  });
+  await sendVerticalAdminNewEnquiryEmail({
+    vertical: params.vertical,
+    leadCode,
+    customerName: params.customerName,
+    customerEmail: params.customerEmail,
+    customerPhone: params.customerPhone,
+    itemName,
+    locationName,
+    requirements: params.customerRequirements,
+    leadId,
+  });
+  if (params.preferredVisitDate && visitId) {
+    if (params.vertical === "swarna") {
+      await sendShowroomAppointmentConfirmationEmail({
+        to: params.customerEmail,
+        customerName: params.customerName,
+        leadCode,
+        shopName,
+        productName: itemName,
+        scheduledAt: new Date(params.preferredVisitDate).toISOString(),
+        status: "requested",
+        appointmentId: visitId,
+      });
+    } else {
+      await sendSiteVisitConfirmationEmail({
+        to: params.customerEmail,
+        customerName: params.customerName,
+        leadCode,
+        propertyTitle: itemName,
+        scheduledAt: new Date(params.preferredVisitDate).toISOString(),
+        status: "requested",
+        visitId,
+      });
+    }
+  }
 
   return {
     id: leadId,
@@ -381,6 +751,63 @@ export async function createLeadWithAutoAssignment(params: {
 
 export async function assertUserCanAccessLead(user: SessionUser, lead: LeadRecord) {
   if (user.roles.includes("admin")) return;
+  if (user.roles.includes("swarna_admin") && lead.vertical === "swarna") return;
+  if (user.roles.includes("bhumi_admin") && lead.vertical === "bhumi") return;
+
+  if (getBackendMode() === "supabase") {
+    const admin = createSupabaseAdminClient();
+    if (user.roles.includes("area_manager")) {
+      const { data: rep } = await admin
+        .from("sales_representatives")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (rep) {
+        const { data: territories } = await admin
+          .from("sales_territories")
+          .select("district_id, city_id")
+          .eq("rep_id", rep.id);
+        const inTerritory = (territories ?? []).some(
+          (t) =>
+            (lead.city_id && t.city_id === lead.city_id) ||
+            (lead.district_id && t.district_id === lead.district_id)
+        );
+        if (inTerritory) return;
+      }
+    }
+    if (user.roles.includes("sales_rep")) {
+      const { data: rep } = await admin
+        .from("sales_representatives")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (rep && lead.assigned_rep_id === rep.id) return;
+    }
+    if (
+      (user.roles.includes("gold_partner") || user.roles.includes("property_partner")) &&
+      lead.partner_id
+    ) {
+      const { data: ownPartner } = await admin
+        .from("partner_profiles")
+        .select("id")
+        .eq("id", lead.partner_id)
+        .eq("owner_user_id", user.id)
+        .maybeSingle();
+      if (ownPartner) return;
+      const { data: staffPartner } = await admin
+        .from("partner_users")
+        .select("partner_id")
+        .eq("partner_id", lead.partner_id)
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (staffPartner) return;
+    }
+    if (lead.customer_id && lead.customer_id === user.id) return;
+    throw new HttpError(403, "You are not authorized to access this lead.");
+  }
 
   if (user.roles.includes("area_manager")) {
     const mgrTerritories = await queryRows<{ district_id: string | null; city_id: string | null }>(

@@ -5,9 +5,10 @@ import { LeadEnquiryForm } from "@/components/forms/LeadEnquiryForm";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/lib/auth/session";
-import { executeSql, getLocalPg, queryOne, queryRows } from "@/lib/db/local-pg";
-import { seedDatabase } from "@/lib/db/seed";
-import { calculateGoldPriceBreakdown, formatInr } from "@/lib/services/gold-calculator";
+import { executeSql, getBackendMode } from "@/lib/db/local-pg";
+import { getPublishedSwarnaProductDetail } from "@/lib/repositories/catalog";
+import { formatInr } from "@/lib/services/gold-calculator";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { MakingChargeType, Purity } from "@/lib/types/domain";
 
 export const dynamic = "force-dynamic";
@@ -17,12 +18,12 @@ export default async function SwarnaProductDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const pg = await getLocalPg();
-  await seedDatabase(pg);
   const { id } = await params;
   const user = await getSessionUser();
+  const detail = await getPublishedSwarnaProductDetail(id);
+  if (!detail) notFound();
 
-  const product = await queryOne<{
+  const product = detail.product as unknown as {
     id: string;
     shop_id: string;
     category_name: string;
@@ -31,14 +32,14 @@ export default async function SwarnaProductDetailPage({
     sku: string | null;
     description: string | null;
     purity: Purity;
-    gross_weight_g: string;
-    net_gold_weight_g: string;
-    stone_weight_g: string;
+    gross_weight_g: number;
+    net_gold_weight_g: number;
+    stone_weight_g: number;
     making_charge_type: MakingChargeType;
-    making_charge_value: string;
-    wastage_pct: string;
-    stone_charges_inr: string;
-    gst_pct: string;
+    making_charge_value: number;
+    wastage_pct: number;
+    stone_charges_inr: number;
+    gst_pct: number;
     huid_code: string | null;
     stock_status: string;
     image_urls: string[];
@@ -55,69 +56,42 @@ export default async function SwarnaProductDetailPage({
     partner_id: string;
     partner_business_name: string;
     partner_verification_badge: string;
-  }>(
-    `SELECT jp.*, jc.name AS category_name,
-            gs.name AS shop_name, gs.address AS shop_address, gs.phone AS shop_phone,
-            gs.bis_license_no, gs.hallmark_center_info, gs.district_id, gs.city_id,
-            c.name AS city_name, d.name AS district_name,
-            pp.id AS partner_id, pp.business_name AS partner_business_name,
-            pp.verification_badge AS partner_verification_badge
-     FROM public.jewellery_products jp
-     JOIN public.jewellery_categories jc ON jc.id = jp.category_id
-     JOIN public.gold_shops gs ON gs.id = jp.shop_id
-     JOIN public.partner_profiles pp ON pp.id = gs.partner_id
-     JOIN public.cities c ON c.id = gs.city_id
-     JOIN public.districts d ON d.id = c.district_id
-     WHERE (jp.id::text = $1 OR jp.slug = $1)
-       AND jp.is_published = true AND jp.verification_status = 'approved'
-       AND pp.approval_status = 'approved'`,
-    [id]
-  );
-
-  if (!product) notFound();
-
-  if (user) {
-    await executeSql(
-      `INSERT INTO public.recently_viewed (user_id, item_type, item_id, viewed_at)
-       VALUES ($1, 'jewellery_product', $2, now())
-       ON CONFLICT (user_id, item_type, item_id) DO UPDATE SET viewed_at = now()`,
-      [user.id, product.id]
-    );
-  }
-
-  const rateRow = await queryOne<{
-    rate_per_gram_inr: string;
+  };
+  const rateRow = detail.rateInfo as {
+    rate_per_gram_inr: string | number;
     source_name: string;
     effective_date: string;
-  }>(
-    `SELECT rate_per_gram_inr, source_name, effective_date
-     FROM public.gold_rate_history
-     WHERE purity = $1 AND is_current = true
-     ORDER BY created_at DESC LIMIT 1`,
-    [product.purity]
-  );
-
-  const breakdown = calculateGoldPriceBreakdown({
-    purity: product.purity,
-    ratePerGramInr: Number(rateRow?.rate_per_gram_inr ?? 7190),
-    netGoldWeightG: Number(product.net_gold_weight_g),
-    makingChargeType: product.making_charge_type,
-    makingChargeValue: Number(product.making_charge_value),
-    wastagePct: Number(product.wastage_pct),
-    stoneChargesInr: Number(product.stone_charges_inr),
-    gstPct: Number(product.gst_pct),
-  });
-
-  const schemes = await queryRows<{
+  } | null;
+  const breakdown = detail.priceBreakdown;
+  const schemes = detail.schemes as Array<{
     id: string;
     title: string;
     duration_months: number;
-    min_monthly_inr: string;
+    min_monthly_inr: string | number;
     bonus_benefit: string;
-  }>(
-    `SELECT id, title, duration_months, min_monthly_inr, bonus_benefit FROM public.gold_schemes WHERE shop_id = $1 AND is_active = true`,
-    [product.shop_id]
-  );
+  }>;
+
+  if (user) {
+    if (getBackendMode() === "supabase") {
+      const supabase = await createSupabaseServerClient();
+      await supabase.from("recently_viewed").upsert(
+        {
+          user_id: user.id,
+          item_type: "jewellery_product",
+          item_id: product.id,
+          viewed_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,item_type,item_id" }
+      );
+    } else {
+      await executeSql(
+        `INSERT INTO public.recently_viewed (user_id, item_type, item_id, viewed_at)
+         VALUES ($1, 'jewellery_product', $2, now())
+         ON CONFLICT (user_id, item_type, item_id) DO UPDATE SET viewed_at = now()`,
+        [user.id, product.id]
+      );
+    }
+  }
 
   return (
     <div className="bg-ivory-50/40">

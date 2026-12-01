@@ -124,4 +124,61 @@ test.describe("SwarnaBhumi End-to-End Brokerage Journeys", () => {
     await page.getByRole("button", { name: "Users, Support & Audit" }).click();
     await expect(page.getByText("Security Audit Logs")).toBeVisible();
   });
+
+  test("Vertical Admins Journey: Swarna-Admin publishes gold product to catalogue; Bhumi-Admin publishes property; cross-vertical access blocked", async ({
+    page,
+  }) => {
+    // 1. Login as Swarna-Admin
+    await page.goto("/login");
+    await page.getByLabel("Email Address").fill("swarna.admin@swarnabhumi.dev");
+    await page.getByLabel("Password").fill("SwarnaBhumi@Dev2026");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.waitForURL(/\/dashboard\/swarna-admin/);
+    await expect(page.getByText("Swarna-Admin Console")).toBeVisible();
+
+    // Create & publish a jewellery product
+    await page.getByPlaceholder(/Puri Rath 22K Bridal Necklace/).fill("E2E Temple Kundan Necklace (22K)");
+    await page.getByRole("button", { name: "Create Product" }).click();
+    await expect(page.getByText(/Created "E2E Temple Kundan Necklace/)).toBeVisible();
+
+    // Swarna-Admin CANNOT access Bhumi-Admin console
+    await page.goto("/dashboard/bhumi-admin");
+    await expect(page.getByText(/Only Bhumi-Admin may manage Bhumi/i)).toBeVisible();
+
+    // Verify published jewellery appears in customer Swarna catalogue
+    await page.goto("/swarna");
+    await expect(page.getByText("E2E Temple Kundan Necklace (22K)").first()).toBeVisible();
+
+    // Sign out via header control (desktop or mobile menu) and sign in as Bhumi-Admin
+    const desktopSignOut = page.getByTitle("Sign out");
+    if (await desktopSignOut.isVisible()) {
+      await desktopSignOut.click();
+    } else {
+      await page.getByLabel("Toggle Menu").click();
+      await page.getByRole("button", { name: /Sign Out/i }).click();
+    }
+    await page.goto("/login");
+    await page.getByLabel("Email Address").fill("bhumi.admin@swarnabhumi.dev");
+    await page.getByLabel("Password").fill("SwarnaBhumi@Dev2026");
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await page.waitForURL(/\/dashboard\/bhumi-admin/);
+    await expect(page.getByText("Bhumi-Admin Console")).toBeVisible();
+
+    // Create & publish a Bhumi property
+    await page.getByPlaceholder(/Amalapada East-Facing Plot/).fill("E2E Patia Signature Corner Plot");
+    await page.getByPlaceholder(/Plot \/ Lane \/ Landmark/).fill("Plot 99, Patia Extension");
+    await page
+      .getByPlaceholder(/Road width, Gharabari conversion/)
+      .fill("Clear East-facing 2400 sq.ft homestead plot ready for registration.");
+    await page.getByRole("button", { name: "Create Property" }).click();
+    await expect(page.getByText(/Created property "E2E Patia Signature Corner Plot"/)).toBeVisible();
+
+    // Bhumi-Admin CANNOT access Swarna-Admin console
+    await page.goto("/dashboard/swarna-admin");
+    await expect(page.getByText(/Only Swarna-Admin may manage Swarna/i)).toBeVisible();
+
+    // Verify published property appears in customer Bhumi catalogue
+    await page.goto("/bhumi");
+    await expect(page.getByText("E2E Patia Signature Corner Plot").first()).toBeVisible();
+  });
 });

@@ -1,26 +1,120 @@
 import { NextRequest } from "next/server";
 import { handleApiError, jsonOk } from "@/lib/api/http";
 import { requireAuth } from "@/lib/auth/session";
-import { queryOne, queryRows } from "@/lib/db/local-pg";
+import { getBackendMode, queryOne, queryRows } from "@/lib/db/local-pg";
 import { submitBookingRequest } from "@/lib/services/booking-service";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createBookingRequestSchema } from "@/lib/validators";
 
 export async function GET() {
   try {
     const user = await requireAuth();
-    const isAdmin = user.roles.includes("admin");
+    const isSuperAdmin = user.roles.includes("admin");
+    const isSwarnaAdmin = user.roles.includes("swarna_admin");
+    const isBhumiAdmin = user.roles.includes("bhumi_admin");
     const isAreaManager = user.roles.includes("area_manager");
     const isSalesRep = user.roles.includes("sales_rep");
     const isPartner =
       user.roles.includes("gold_partner") || user.roles.includes("property_partner");
 
+    if (getBackendMode() === "supabase") {
+      const sb = await createSupabaseServerClient();
+      const { data: rawReqs, error } = await sb
+        .from("booking_requests")
+        .select(
+          `*,
+           leads(lead_code, customer_name, customer_phone),
+           partner_profiles(business_name),
+           jewellery_products(name),
+           properties(title),
+           bookings(id, booking_code, agreed_amount_inr, workflow_stage, seller_invoice_no, agreement_ref, registration_ref, confirmed_at,
+             transactions(id, transaction_code, status, gross_value_inr)
+           )`
+        )
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+
+      const bookingRequests = (rawReqs ?? []).map((br: Record<string, unknown>) => {
+        const l = (br.leads as Record<string, unknown>) ?? {};
+        const pp = (br.partner_profiles as Record<string, unknown>) ?? {};
+        const jp = (br.jewellery_products as Record<string, unknown>) ?? {};
+        const prop = (br.properties as Record<string, unknown>) ?? {};
+        const bkArr = Array.isArray(br.bookings) ? br.bookings : br.bookings ? [br.bookings] : [];
+        const bk = (bkArr[0] as Record<string, unknown>) ?? {};
+        const txArr = Array.isArray(bk.transactions)
+          ? bk.transactions
+          : bk.transactions
+          ? [bk.transactions]
+          : [];
+        const tx = (txArr[0] as Record<string, unknown>) ?? {};
+
+        return {
+          ...br,
+          lead_code: l.lead_code ?? null,
+          customer_name: l.customer_name ?? null,
+          customer_phone: l.customer_phone ?? null,
+          partner_name: pp.business_name ?? null,
+          product_name: jp.name ?? null,
+          property_title: prop.title ?? null,
+          booking_id: bk.id ?? null,
+          booking_code: bk.booking_code ?? null,
+          agreed_amount_inr: bk.agreed_amount_inr ?? null,
+          workflow_stage: bk.workflow_stage ?? null,
+          seller_invoice_no: bk.seller_invoice_no ?? null,
+          agreement_ref: bk.agreement_ref ?? null,
+          registration_ref: bk.registration_ref ?? null,
+          confirmed_at: bk.confirmed_at ?? null,
+          transaction_id: tx.id ?? null,
+          transaction_code: tx.transaction_code ?? null,
+          transaction_status: tx.status ?? null,
+          gross_value_inr: tx.gross_value_inr ?? null,
+        };
+      });
+
+      const bookingIds = bookingRequests
+        .map((r) => r.booking_id as string | null)
+        .filter((x): x is string => Boolean(x));
+
+      let paymentRecords: Record<string, unknown>[] = [];
+      let bookingEvents: Record<string, unknown>[] = [];
+      if (bookingIds.length > 0) {
+        const [{ data: pr }, { data: be }] = await Promise.all([
+          sb
+            .from("payment_records")
+            .select("*")
+            .in("booking_id", bookingIds)
+            .order("recorded_at", { ascending: false }),
+          sb
+            .from("booking_events")
+            .select("*")
+            .in("booking_id", bookingIds)
+            .order("created_at", { ascending: false }),
+        ]);
+        paymentRecords = pr ?? [];
+        bookingEvents = be ?? [];
+      }
+
+      return jsonOk({
+        bookingRequests,
+        paymentRecords,
+        bookingEvents,
+        realPaymentsEnabled: process.env.NEXT_PUBLIC_ENABLE_REAL_PAYMENTS === "true",
+      });
+    }
+
     const conditions: string[] = [];
     const params: unknown[] = [];
 
-    if (!isAdmin) {
+    if (!isSuperAdmin) {
       const orParts: string[] = [`br.customer_id = $1`];
       params.push(user.id);
 
+      if (isSwarnaAdmin) {
+        orParts.push(`br.vertical = 'swarna'`);
+      }
+      if (isBhumiAdmin) {
+        orParts.push(`br.vertical = 'bhumi'`);
+      }
       if (isPartner) {
         orParts.push(
           `br.partner_id IN (

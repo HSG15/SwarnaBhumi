@@ -3,7 +3,8 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { handleApiError, jsonOk } from "@/lib/api/http";
 import { requireAuth } from "@/lib/auth/session";
-import { getLocalPg, queryRows } from "@/lib/db/local-pg";
+import { getBackendMode, getLocalPg, queryRows } from "@/lib/db/local-pg";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const createTicketSchema = z.object({
   subject: z.string().trim().min(4).max(160),
@@ -18,6 +19,22 @@ export async function GET() {
   try {
     const user = await requireAuth();
     const isAdmin = user.roles.includes("admin");
+
+    if (getBackendMode() === "supabase") {
+      const sb = await createSupabaseServerClient();
+      let q = sb
+        .from("support_tickets")
+        .select("*, profiles(full_name, email)")
+        .order("updated_at", { ascending: false });
+      if (!isAdmin) q = q.eq("user_id", user.id);
+      const { data } = await q;
+      const tickets = (data ?? []).map((st: Record<string, unknown>) => ({
+        ...st,
+        customer_name: ((st.profiles as Record<string, unknown>) ?? {}).full_name ?? "",
+        customer_email: ((st.profiles as Record<string, unknown>) ?? {}).email ?? "",
+      }));
+      return jsonOk({ tickets });
+    }
 
     const tickets = isAdmin
       ? await queryRows(
@@ -49,8 +66,30 @@ export async function POST(req: NextRequest) {
 
     const ticketId = randomUUID();
     const ticketCode = `TKT-${randomUUID().slice(0, 6).toUpperCase()}`;
-    const pg = await getLocalPg();
 
+    if (getBackendMode() === "supabase") {
+      const sb = await createSupabaseServerClient();
+      const { error } = await sb.from("support_tickets").insert({
+        id: ticketId,
+        ticket_code: ticketCode,
+        user_id: user.id,
+        lead_id: parsed.leadId ?? null,
+        booking_id: parsed.bookingId ?? null,
+        subject: parsed.subject,
+        category: parsed.category,
+        priority: parsed.priority,
+      });
+      if (error) throw error;
+      await sb.from("ticket_messages").insert({
+        ticket_id: ticketId,
+        sender_id: user.id,
+        message_text: parsed.message,
+        is_staff_reply: false,
+      });
+      return jsonOk({ id: ticketId, ticketCode }, 201);
+    }
+
+    const pg = await getLocalPg();
     await pg.exec("BEGIN");
     try {
       await pg.query(

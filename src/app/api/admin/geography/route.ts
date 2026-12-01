@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { handleApiError, HttpError, jsonOk } from "@/lib/api/http";
-import { requireRole } from "@/lib/auth/session";
-import { executeSql, queryRows } from "@/lib/db/local-pg";
+import { requireRole, requireVerticalAdmin } from "@/lib/auth/session";
+import { executeSql, getBackendMode, queryRows } from "@/lib/db/local-pg";
 import { writeAuditLog } from "@/lib/services/audit";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const createGeoSchema = z.object({
   kind: z.enum(["district", "city", "locality"]),
@@ -26,7 +27,30 @@ const patchCitySchema = z.object({
 
 export async function GET() {
   try {
-    await requireRole(["admin", "area_manager"]);
+    await requireRole(["admin", "area_manager", "bhumi_admin"]);
+    if (getBackendMode() === "supabase") {
+      const supabase = await createSupabaseServerClient();
+      const [{ data: states }, { data: districts }, { data: cities }, { data: localities }] =
+        await Promise.all([
+          supabase.from("states").select("*").order("name"),
+          supabase.from("districts").select("*").order("name"),
+          supabase.from("cities").select("*, districts(name)").order("name"),
+          supabase.from("localities").select("*, cities(name)").order("name"),
+        ]);
+      return jsonOk({
+        states: states ?? [],
+        districts: districts ?? [],
+        cities: (cities ?? []).map((c: Record<string, unknown>) => ({
+          ...c,
+          district_name: String(((c.districts as Record<string, unknown>) ?? {}).name ?? ""),
+        })),
+        localities: (localities ?? []).map((l: Record<string, unknown>) => ({
+          ...l,
+          city_name: String(((l.cities as Record<string, unknown>) ?? {}).name ?? ""),
+        })),
+      });
+    }
+
     const states = await queryRows(`SELECT * FROM public.states ORDER BY name`);
     const districts = await queryRows(`SELECT * FROM public.districts ORDER BY name`);
     const cities = await queryRows(
@@ -43,36 +67,66 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireRole(["admin"]);
+    const admin = await requireVerticalAdmin("bhumi");
     const body = await req.json();
     const parsed = createGeoSchema.parse(body);
 
-    if (parsed.kind === "district") {
-      if (!parsed.stateId) throw new HttpError(400, "stateId is required.");
-      await executeSql(`INSERT INTO public.districts (state_id, name) VALUES ($1, $2)`, [
-        parsed.stateId,
-        parsed.name,
-      ]);
-    } else if (parsed.kind === "city") {
-      if (!parsed.districtId) throw new HttpError(400, "districtId is required.");
-      await executeSql(
-        `INSERT INTO public.cities (district_id, name, is_pilot, is_operational, latitude, longitude)
-         VALUES ($1,$2,$3,$4,$5,$6)`,
-        [
-          parsed.districtId,
-          parsed.name,
-          Boolean(parsed.isPilot),
-          Boolean(parsed.isOperational),
-          parsed.latitude ?? null,
-          parsed.longitude ?? null,
-        ]
-      );
+    if (getBackendMode() === "supabase") {
+      const supabase = await createSupabaseServerClient();
+      if (parsed.kind === "district") {
+        if (!parsed.stateId) throw new HttpError(400, "stateId is required.");
+        const { error } = await supabase
+          .from("districts")
+          .insert({ state_id: parsed.stateId, name: parsed.name });
+        if (error) throw new HttpError(400, error.message);
+      } else if (parsed.kind === "city") {
+        if (!parsed.districtId) throw new HttpError(400, "districtId is required.");
+        const { error } = await supabase.from("cities").insert({
+          district_id: parsed.districtId,
+          name: parsed.name,
+          is_pilot: Boolean(parsed.isPilot),
+          is_operational: Boolean(parsed.isOperational),
+          latitude: parsed.latitude ?? null,
+          longitude: parsed.longitude ?? null,
+        });
+        if (error) throw new HttpError(400, error.message);
+      } else {
+        if (!parsed.cityId) throw new HttpError(400, "cityId is required.");
+        const { error } = await supabase.from("localities").insert({
+          city_id: parsed.cityId,
+          name: parsed.name,
+          pincode: parsed.pincode ?? null,
+        });
+        if (error) throw new HttpError(400, error.message);
+      }
     } else {
-      if (!parsed.cityId) throw new HttpError(400, "cityId is required.");
-      await executeSql(
-        `INSERT INTO public.localities (city_id, name, pincode) VALUES ($1,$2,$3)`,
-        [parsed.cityId, parsed.name, parsed.pincode ?? null]
-      );
+      if (parsed.kind === "district") {
+        if (!parsed.stateId) throw new HttpError(400, "stateId is required.");
+        await executeSql(`INSERT INTO public.districts (state_id, name) VALUES ($1, $2)`, [
+          parsed.stateId,
+          parsed.name,
+        ]);
+      } else if (parsed.kind === "city") {
+        if (!parsed.districtId) throw new HttpError(400, "districtId is required.");
+        await executeSql(
+          `INSERT INTO public.cities (district_id, name, is_pilot, is_operational, latitude, longitude)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
+          [
+            parsed.districtId,
+            parsed.name,
+            Boolean(parsed.isPilot),
+            Boolean(parsed.isOperational),
+            parsed.latitude ?? null,
+            parsed.longitude ?? null,
+          ]
+        );
+      } else {
+        if (!parsed.cityId) throw new HttpError(400, "cityId is required.");
+        await executeSql(
+          `INSERT INTO public.localities (city_id, name, pincode) VALUES ($1,$2,$3)`,
+          [parsed.cityId, parsed.name, parsed.pincode ?? null]
+        );
+      }
     }
 
     await writeAuditLog({
@@ -89,16 +143,27 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const admin = await requireRole(["admin"]);
+    const admin = await requireVerticalAdmin("bhumi");
     const body = await req.json();
     const parsed = patchCitySchema.parse(body);
-    await executeSql(
-      `UPDATE public.cities
-       SET is_operational = COALESCE($1, is_operational),
-           is_pilot = COALESCE($2, is_pilot)
-       WHERE id = $3`,
-      [parsed.isOperational ?? null, parsed.isPilot ?? null, parsed.cityId]
-    );
+
+    if (getBackendMode() === "supabase") {
+      const supabase = await createSupabaseServerClient();
+      const upd: Record<string, unknown> = {};
+      if (parsed.isOperational !== undefined) upd.is_operational = parsed.isOperational;
+      if (parsed.isPilot !== undefined) upd.is_pilot = parsed.isPilot;
+      const { error } = await supabase.from("cities").update(upd).eq("id", parsed.cityId);
+      if (error) throw new HttpError(400, error.message);
+    } else {
+      await executeSql(
+        `UPDATE public.cities
+         SET is_operational = COALESCE($1, is_operational),
+             is_pilot = COALESCE($2, is_pilot)
+         WHERE id = $3`,
+        [parsed.isOperational ?? null, parsed.isPilot ?? null, parsed.cityId]
+      );
+    }
+
     await writeAuditLog({
       actorId: admin.id,
       action: "city_status_updated",

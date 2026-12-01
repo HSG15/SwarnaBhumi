@@ -225,3 +225,146 @@ export const commissionRuleSchema = z.object({
   triggerMilestone: z.string().trim().min(2).max(80).default("transaction_completed"),
   priority: z.number().int().min(1).max(1000).default(100),
 });
+
+// ---------------------------------------------------------------------------
+// Customer Email OTP & Password Recovery Schemas (No manual OTPs — Supabase native)
+// ---------------------------------------------------------------------------
+export const sendOtpSchema = z.object({
+  email: z.string().trim().email().max(160),
+  mode: z.enum(["login", "signup"]).default("login"),
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().min(10).max(20).optional(),
+  preferredCityId: z.string().uuid().optional().nullable(),
+  password: z.string().min(8, "Password must be at least 8 characters").max(128).optional(),
+});
+
+export const verifyOtpSchema = z.object({
+  email: z.string().trim().email().max(160),
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Please enter the 6-digit verification code sent to your email"),
+  type: z.enum(["email", "signup", "recovery"]).default("email"),
+  fullName: z.string().trim().min(2).max(120).optional(),
+  phone: z.string().trim().min(10).max(20).optional(),
+  preferredCityId: z.string().uuid().optional().nullable(),
+});
+
+export const resendOtpSchema = z.object({
+  email: z.string().trim().email().max(160),
+  type: z.enum(["signup", "email"]).default("signup"),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().email().max(160),
+});
+
+export const resetPasswordSchema = z.object({
+  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  email: z.string().trim().email().max(160).optional(),
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter a valid 6-digit recovery code")
+    .optional(),
+});
+
+// ---------------------------------------------------------------------------
+// Vertical Admin (Swarna-Admin & Bhumi-Admin) Listing Management Schemas
+// ---------------------------------------------------------------------------
+export const swarnaAdminProductSchema = z.object({
+  shopId: z.string().uuid().optional(),
+  categoryId: z.string().uuid(),
+  name: z.string().trim().min(2).max(160),
+  sku: z.string().trim().max(60).optional().nullable(),
+  description: z.string().trim().max(2000).optional().nullable(),
+  purity: z.enum(["18K", "22K", "24K"]),
+  grossWeightG: z.number().positive(),
+  netGoldWeightG: z.number().positive(),
+  stoneWeightG: z.number().min(0).default(0),
+  makingChargeType: z.enum(["per_gram", "percentage", "flat"]),
+  makingChargeValue: z.number().min(0),
+  wastagePct: z.number().min(0).max(50).default(0),
+  stoneChargesInr: z.number().min(0).default(0),
+  gstPct: z.number().min(0).max(28).default(3),
+  huidCode: z.string().trim().max(40).optional().nullable(),
+  stockStatus: z.enum(["in_stock", "made_to_order", "out_of_stock"]).default("in_stock"),
+  listingStatus: z.enum(["draft", "published", "archived"]).default("draft"),
+  isFeatured: z.boolean().default(false),
+  imageUrls: z.array(z.string().trim().min(1).max(1000)).max(10).default([]),
+});
+
+export const swarnaAdminProductPatchSchema = swarnaAdminProductSchema.partial().extend({
+  isActive: z.boolean().optional(),
+});
+
+export const swarnaCategorySchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  description: z.string().trim().max(500).optional().nullable(),
+  displayOrder: z.number().int().min(0).max(500).default(10),
+});
+
+export const swarnaSchemeSchema = z.object({
+  shopId: z.string().uuid().optional(),
+  title: z.string().trim().min(3).max(160),
+  durationMonths: z.number().int().min(3).max(60),
+  minMonthlyInr: z.number().positive(),
+  bonusBenefit: z.string().trim().min(4).max(300),
+  termsSummary: z.string().trim().min(5).max(1000),
+  isActive: z.boolean().default(true),
+});
+
+export const bhumiAdminPropertySchema = z.object({
+  partnerId: z.string().uuid().optional(),
+  builderId: z.string().uuid().optional().nullable(),
+  title: z.string().trim().min(5).max(180),
+  propertyType: z.enum([
+    "residential_plot",
+    "commercial_plot",
+    "agricultural_land",
+    "independent_house",
+    "apartment",
+    "villa",
+    "commercial_property",
+  ]),
+  description: z.string().trim().min(10).max(3000),
+  stateId: z.string().uuid(),
+  districtId: z.string().uuid(),
+  cityId: z.string().uuid(),
+  localityId: z.string().uuid().optional().nullable(),
+  addressLine: z.string().trim().min(5).max(300),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
+  totalPriceInr: z.number().positive(),
+  areaSqft: z.number().positive(),
+  dimensions: z.string().trim().max(80).optional().nullable(),
+  facing: z.string().trim().max(40).optional().nullable(),
+  roadAccess: z.string().trim().max(120).optional().nullable(),
+  waterAvailable: z.boolean().default(false),
+  electricityAvailable: z.boolean().default(false),
+  availabilityStatus: z
+    .enum(["available", "under_negotiation", "booked", "sold", "inactive"])
+    .default("available"),
+  listingStatus: z.enum(["draft", "published", "archived"]).default("draft"),
+  documentReviewStatus: z
+    .enum([
+      "not_submitted",
+      "documents_received",
+      "under_review",
+      "reviewed_with_notes",
+      "legally_verified",
+    ])
+    .default("documents_received"),
+  reraApplicable: z.boolean().default(false),
+  reraNumber: z.string().trim().max(60).optional().nullable(),
+  reraValidUntil: z.string().optional().nullable(),
+  reraExemptionNote: z.string().trim().max(500).optional().nullable(),
+  verificationLimitations: z.string().trim().max(1000).optional(),
+  isFeatured: z.boolean().default(false),
+  imageUrls: z.array(z.string().trim().min(1).max(1000)).max(12).default([]),
+  amenities: z.array(z.string().trim().min(1).max(60)).optional(),
+});
+
+export const bhumiAdminPropertyPatchSchema = bhumiAdminPropertySchema.partial().extend({
+  isActive: z.boolean().optional(),
+});

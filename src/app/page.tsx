@@ -3,99 +3,70 @@ import { ArrowUpRight, BadgeCheck, CheckCircle2, MapPin, ShieldCheck, Sparkles }
 import { HeroEditorialArtwork } from "@/components/home/HeroEditorialArtwork";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getLocalPg, queryRows } from "@/lib/db/local-pg";
-import { seedDatabase } from "@/lib/db/seed";
-import { calculateGoldPriceBreakdown, formatInr } from "@/lib/services/gold-calculator";
+import {
+  listCurrentGoldRates,
+  listGeographyHierarchy,
+  listPublishedBhumiProperties,
+  listPublishedSwarnaProducts,
+} from "@/lib/repositories/catalog";
+import { formatInr } from "@/lib/services/gold-calculator";
 import type { MakingChargeType, Purity } from "@/lib/types/domain";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const pg = await getLocalPg();
-  await seedDatabase(pg);
+  const [{ currentRates }, swarnaData, bhumiProps, geo] = await Promise.all([
+    listCurrentGoldRates(),
+    listPublishedSwarnaProducts({ limit: 3 }),
+    listPublishedBhumiProperties({ limit: 3 }),
+    listGeographyHierarchy(),
+  ]);
 
-  const rates = await queryRows<{
+  const rates = currentRates as Array<{
     purity: Purity;
-    rate_per_gram_inr: string;
+    rate_per_gram_inr: string | number;
     source_name: string;
     effective_date: string;
-  }>(
-    `SELECT purity, rate_per_gram_inr, source_name, effective_date
-     FROM public.gold_rate_history
-     WHERE is_current = true
-     ORDER BY CASE purity WHEN '24K' THEN 1 WHEN '22K' THEN 2 ELSE 3 END`
-  );
+  }>;
   const rate22k = Number(rates.find((r) => r.purity === "22K")?.rate_per_gram_inr ?? 7190);
   const rate24k = Number(rates.find((r) => r.purity === "24K")?.rate_per_gram_inr ?? 7840);
-  const rateMap = new Map<Purity, number>(
-    rates.map((r) => [r.purity, Number(r.rate_per_gram_inr)])
-  );
-
-  const featuredProducts = await queryRows<{
+  const featuredProducts = swarnaData.products as Array<{
     id: string;
     slug: string;
     name: string;
     purity: Purity;
-    net_gold_weight_g: string;
+    net_gold_weight_g: number;
     making_charge_type: MakingChargeType;
-    making_charge_value: string;
-    wastage_pct: string;
-    stone_charges_inr: string;
-    gst_pct: string;
+    making_charge_value: number;
+    wastage_pct: number;
+    stone_charges_inr: number;
+    gst_pct: number;
     image_urls: string[];
     shop_name: string;
     city_name: string;
-  }>(
-    `SELECT jp.id, jp.slug, jp.name, jp.purity, jp.net_gold_weight_g, jp.making_charge_type,
-            jp.making_charge_value, jp.wastage_pct, jp.stone_charges_inr, jp.gst_pct, jp.image_urls,
-            gs.name AS shop_name, c.name AS city_name
-     FROM public.jewellery_products jp
-     JOIN public.gold_shops gs ON gs.id = jp.shop_id
-     JOIN public.partner_profiles pp ON pp.id = gs.partner_id
-     JOIN public.cities c ON c.id = gs.city_id
-     WHERE jp.is_published = true AND jp.verification_status = 'approved' AND pp.approval_status = 'approved'
-     ORDER BY jp.is_featured DESC, jp.created_at DESC
-     LIMIT 3`
-  );
-
-  const featuredProperties = await queryRows<{
+    priceBreakdown: { estimatedTotalInr: number };
+  }>;
+  const featuredProperties = bhumiProps as Array<{
     id: string;
     slug: string;
     title: string;
     property_type: string;
-    total_price_inr: string;
-    area_sqft: string;
-    price_per_sqft_inr: string;
+    total_price_inr: string | number;
+    area_sqft: string | number;
+    price_per_sqft_inr: string | number;
     document_review_status: string;
     rera_number: string | null;
     image_urls: string[];
     city_name: string;
     district_name: string;
-  }>(
-    `SELECT p.id, p.slug, p.title, p.property_type, p.total_price_inr, p.area_sqft,
-            p.price_per_sqft_inr, p.document_review_status, p.rera_number, p.image_urls,
-            c.name AS city_name, d.name AS district_name
-     FROM public.properties p
-     JOIN public.partner_profiles pp ON pp.id = p.partner_id
-     JOIN public.cities c ON c.id = p.city_id
-     JOIN public.districts d ON d.id = p.district_id
-     WHERE p.listing_status = 'published' AND pp.approval_status = 'approved'
-     ORDER BY p.is_featured DESC, p.created_at DESC
-     LIMIT 3`
-  );
-
-  const cities = await queryRows<{
+  }>;
+  const cities = geo.cities as Array<{
     id: string;
     name: string;
     district_name: string;
     is_pilot: boolean;
     is_operational: boolean;
-  }>(
-    `SELECT c.id, c.name, d.name AS district_name, c.is_pilot, c.is_operational
-     FROM public.cities c
-     JOIN public.districts d ON d.id = c.district_id
-     ORDER BY c.is_pilot DESC, c.is_operational DESC, c.name`
-  );
+  }>;
 
   const lastUpdated = rates[0]?.effective_date
     ? new Date(rates[0].effective_date).toLocaleString("en-IN", {
@@ -300,17 +271,13 @@ export default async function HomePage() {
         </div>
 
         <div className="grid gap-7 md:grid-cols-3">
+          {featuredProducts.length === 0 && (
+            <div className="md:col-span-3 rounded-md border border-dashed border-ivory-300 bg-ivory-50/70 p-8 text-center text-sm text-muted-foreground">
+              No published Swarna jewellery pieces yet. Publish listings from the Swarna-Admin Console to showcase them here.
+            </div>
+          )}
           {featuredProducts.map((item) => {
-            const breakdown = calculateGoldPriceBreakdown({
-              purity: item.purity,
-              ratePerGramInr: rateMap.get(item.purity) ?? rate22k,
-              netGoldWeightG: Number(item.net_gold_weight_g),
-              makingChargeType: item.making_charge_type,
-              makingChargeValue: Number(item.making_charge_value),
-              wastagePct: Number(item.wastage_pct),
-              stoneChargesInr: Number(item.stone_charges_inr),
-              gstPct: Number(item.gst_pct),
-            });
+            const breakdown = item.priceBreakdown;
             return (
               <Link
                 key={item.id}
@@ -377,6 +344,11 @@ export default async function HomePage() {
         </div>
 
         <div className="grid gap-7 md:grid-cols-3">
+          {featuredProperties.length === 0 && (
+            <div className="md:col-span-3 rounded-md border border-dashed border-ivory-300 bg-ivory-50/70 p-8 text-center text-sm text-muted-foreground">
+              No published Bhumi properties yet. Publish listings from the Bhumi-Admin Console to showcase them here.
+            </div>
+          )}
           {featuredProperties.map((prop) => (
             <Link
               key={prop.id}

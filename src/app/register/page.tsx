@@ -3,23 +3,27 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Loader2, UserPlus } from "lucide-react";
+import { Loader2, MailCheck, ShieldCheck, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [step, setStep] = useState<"form" | "verify_otp">("form");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [preferredCityId, setPreferredCityId] = useState("");
+  const [otpToken, setOtpToken] = useState("");
+  const [cooldown, setCooldown] = useState(0);
   const [cities, setCities] = useState<Array<{ id: string; name: string; district_name: string }>>(
     []
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/geography")
@@ -30,10 +34,19 @@ export default function RegisterPage() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setInterval(() => {
+      setCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setInfo(null);
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
@@ -48,12 +61,81 @@ export default function RegisterPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
+        if (data.details?.retryAfterSeconds) {
+          setCooldown(Number(data.details.retryAfterSeconds));
+        }
         throw new Error(data.error || "Registration failed.");
       }
+
+      if (data.data.requiresOtpVerification) {
+        setCooldown(Number(data.data.cooldownSeconds ?? 60));
+        setInfo("A 6-digit verification OTP has been dispatched via Brevo SMTP to your inbox.");
+        setStep("verify_otp");
+        return;
+      }
+
       router.push("/dashboard/customer");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Registration failed.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setInfo(null);
+    try {
+      const res = await fetch("/api/auth/otp/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          token: otpToken.trim(),
+          type: "signup",
+          fullName,
+          phone: phone || undefined,
+          preferredCityId: preferredCityId || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || "OTP verification failed.");
+      }
+      router.push("/dashboard/customer");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Verification failed.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendSignupOtp() {
+    if (cooldown > 0) return;
+    setLoading(true);
+    setError(null);
+    setInfo(null);
+    try {
+      const res = await fetch("/api/auth/otp/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, type: "signup" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        if (data.details?.retryAfterSeconds) {
+          setCooldown(Number(data.details.retryAfterSeconds));
+        }
+        throw new Error(data.error || "Unable to resend OTP.");
+      }
+      setCooldown(Number(data.data?.cooldownSeconds ?? 60));
+      setInfo("A new 6-digit confirmation OTP has been sent to your email.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Resend failed.");
     } finally {
       setLoading(false);
     }
@@ -72,88 +154,154 @@ export default function RegisterPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-2xl">
-              <UserPlus className="h-5 w-5 text-bhumi-600" />
-              Create Customer Account
+              {step === "form" ? (
+                <>
+                  <UserPlus className="h-5 w-5 text-bhumi-600" />
+                  Create Customer Account
+                </>
+              ) : (
+                <>
+                  <MailCheck className="h-5 w-5 text-swarna-700" />
+                  Verify Your Email
+                </>
+              )}
             </CardTitle>
             <CardDescription>
-              Save favourites, compare listings, and track enquiries, visits, and bookings.
+              {step === "form"
+                ? "Save favourites, compare listings, and track enquiries, visits, and bookings."
+                : `Enter the 6-digit OTP code sent to ${email} to activate your account.`}
             </CardDescription>
           </CardHeader>
+
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="fullName">Full Name</Label>
-                <Input
-                  id="fullName"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Ananya Mohapatra"
-                  className="mt-1.5"
-                />
-              </div>
-              <div>
-                <Label htmlFor="email">Email Address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="ananya@example.com"
-                  className="mt-1.5"
-                />
-              </div>
-              <div>
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input
-                  id="phone"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91-9876543210"
-                  className="mt-1.5"
-                />
-              </div>
-              <div>
-                <Label htmlFor="city">Preferred Odisha City</Label>
-                <Select
-                  id="city"
-                  value={preferredCityId}
-                  onChange={(e) => setPreferredCityId(e.target.value)}
-                  className="mt-1.5"
-                >
-                  <option value="">Select city (optional)</option>
-                  {cities.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.district_name})
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div>
-                <Label htmlFor="password">Password (min 8 characters)</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create strong password"
-                  className="mt-1.5"
-                />
-              </div>
-              {error && (
-                <p className="rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                  {error}
-                </p>
-              )}
-              <Button type="submit" disabled={loading} className="w-full">
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                Create Account
-              </Button>
-            </form>
+            {step === "form" ? (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="fullName">Full Name</Label>
+                  <Input
+                    id="fullName"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="e.g. Ananya Mohapatra"
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="email">Email Address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="ananya@example.com"
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="phone">Phone Number</Label>
+                  <Input
+                    id="phone"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91-9876543210"
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="city">Preferred Odisha City</Label>
+                  <Select
+                    id="city"
+                    value={preferredCityId}
+                    onChange={(e) => setPreferredCityId(e.target.value)}
+                    className="mt-1.5"
+                  >
+                    <option value="">Select city (optional)</option>
+                    {cities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.district_name})
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="password">Password (min 8 characters)</Label>
+                  <Input
+                    id="password"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Create strong password"
+                    className="mt-1.5"
+                  />
+                </div>
+                {error && (
+                  <p className="rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    {error}
+                  </p>
+                )}
+                <Button type="submit" disabled={loading} className="w-full">
+                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Create Account
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                <div>
+                  <Label htmlFor="signupOtpToken">6-Digit Email Verification OTP</Label>
+                  <Input
+                    id="signupOtpToken"
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={otpToken}
+                    onChange={(e) => setOtpToken(e.target.value)}
+                    placeholder="123456"
+                    className="mt-1.5 font-mono tracking-[0.35em] text-center text-lg"
+                  />
+                </div>
+                {info && (
+                  <p className="rounded-[4px] border border-bhumi-200 bg-bhumi-50 px-3 py-2 text-xs text-bhumi-800">
+                    {info}
+                  </p>
+                )}
+                {error && (
+                  <p className="rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    {error}
+                  </p>
+                )}
+                <Button type="submit" disabled={loading} className="w-full">
+                  {loading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ShieldCheck className="h-4 w-4" />
+                  )}
+                  Verify Email &amp; Continue
+                </Button>
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setStep("form")}
+                    className="text-muted-foreground hover:text-bhumi-900"
+                  >
+                    Back to signup form
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cooldown > 0 || loading}
+                    onClick={handleResendSignupOtp}
+                    className="font-medium text-bhumi-700 disabled:opacity-50"
+                  >
+                    {cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}
+                  </button>
+                </div>
+              </form>
+            )}
+
             <p className="mt-5 text-center text-sm text-muted-foreground">
               Already registered?{" "}
               <Link href="/login" className="text-bhumi-700 font-medium hover:underline">

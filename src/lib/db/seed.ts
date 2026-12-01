@@ -13,6 +13,8 @@ export const DEV_SEED_IDS = {
   PARTNER_BHUMI_USER: "90000000-0000-4000-8000-000000000006",
   CUSTOMER_1_USER: "90000000-0000-4000-8000-000000000007",
   CUSTOMER_2_USER: "90000000-0000-4000-8000-000000000008",
+  SWARNA_ADMIN_USER: "90000000-0000-4000-8000-000000000009",
+  BHUMI_ADMIN_USER: "90000000-0000-4000-8000-000000000010",
 
   ODISHA_STATE: "10000000-0000-4000-8000-000000000001",
   ANGUL_DISTRICT: "20000000-0000-4000-8000-000000000001",
@@ -42,12 +44,12 @@ export async function seedDatabase(pgArg?: PGlite): Promise<void> {
     await pg.exec(fs.readFileSync(seedSqlPath, "utf8"));
   }
 
-  // Check if already seeded with dev users
-  const existingAdmin = await pg.query<{ id: string }>(
-    `SELECT id FROM public.profiles WHERE id = $1`,
-    [DEV_SEED_IDS.ADMIN_USER]
+  // Check if already seeded with dev users (including vertical admins)
+  const existingAdmins = await pg.query<{ id: string }>(
+    `SELECT id FROM public.profiles WHERE id = ANY($1::uuid[])`,
+    [[DEV_SEED_IDS.ADMIN_USER, DEV_SEED_IDS.SWARNA_ADMIN_USER, DEV_SEED_IDS.BHUMI_ADMIN_USER]]
   );
-  if (existingAdmin.rows.length > 0) {
+  if (existingAdmins.rows.length >= 3) {
     return;
   }
 
@@ -125,6 +127,22 @@ export async function seedDatabase(pgArg?: PGlite): Promise<void> {
       role: "customer",
       cityId: DEV_SEED_IDS.ANGUL_CITY,
     },
+    {
+      id: DEV_SEED_IDS.SWARNA_ADMIN_USER,
+      email: "swarna.admin@swarnabhumi.dev",
+      fullName: "Swarna Admin (Jewellery Desk)",
+      phone: "+91-9437000009",
+      role: "swarna_admin",
+      cityId: DEV_SEED_IDS.BBSR_CITY,
+    },
+    {
+      id: DEV_SEED_IDS.BHUMI_ADMIN_USER,
+      email: "bhumi.admin@swarnabhumi.dev",
+      fullName: "Bhumi Admin (Real Estate Desk)",
+      phone: "+91-9437000010",
+      role: "bhumi_admin",
+      cityId: DEV_SEED_IDS.ANGUL_CITY,
+    },
   ];
 
   for (const u of users) {
@@ -137,7 +155,10 @@ export async function seedDatabase(pgArg?: PGlite): Promise<void> {
     await pg.query(
       `INSERT INTO public.profiles (id, email, full_name, phone, preferred_city_id)
        VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT (id) DO UPDATE SET
+         full_name = EXCLUDED.full_name,
+         phone = EXCLUDED.phone,
+         preferred_city_id = EXCLUDED.preferred_city_id`,
       [u.id, u.email, u.fullName, u.phone, u.cityId]
     );
     await pg.query(
@@ -289,13 +310,13 @@ export async function seedDatabase(pgArg?: PGlite): Promise<void> {
   await pg.query(
     `INSERT INTO public.jewellery_products (
        id, shop_id, category_id, name, slug, sku, description, purity, gross_weight_g, net_gold_weight_g, stone_weight_g,
-       making_charge_type, making_charge_value, wastage_pct, stone_charges_inr, gst_pct, huid_code, stock_status, image_urls, is_featured, is_published, verification_status
+       making_charge_type, making_charge_value, wastage_pct, stone_charges_inr, gst_pct, huid_code, stock_status, image_urls, is_featured, is_published, verification_status, listing_status
      ) VALUES
-       ('b1000000-0000-4000-8000-000000000001', $1, '50000000-0000-4000-8000-000000000001', 'Konark Temple Bridal Haram (22K)', 'konark-temple-bridal-haram-22k', 'KHJ-HRM-2201', 'Handcrafted 22K Odia temple-motif bridal necklace with BIS HUID stamp.', '22K', 42.500, 41.200, 1.300, 'percentage', 9.50, 1.50, 2800, 3.00, 'KH916HUID1', 'in_stock', '["/images/swarna-necklace.svg"]'::jsonb, true, true, 'approved'),
-       ('b1000000-0000-4000-8000-000000000002', $2, '50000000-0000-4000-8000-000000000001', 'Utkal Heritage Bridal Necklace (22K)', 'utkal-heritage-bridal-necklace-22k', 'MHG-NCK-2204', 'Classic 22K bridal necklace with lower making charges for Angul & Talcher families.', '22K', 40.000, 40.000, 0.000, 'percentage', 7.25, 1.00, 0, 3.00, 'MH916HUID2', 'in_stock', '["/images/swarna-necklace.svg"]'::jsonb, true, true, 'approved'),
-       ('b1000000-0000-4000-8000-000000000003', $1, '50000000-0000-4000-8000-000000000002', 'Sankha Gold Kangan Pair (22K)', 'sankha-gold-kangan-pair-22k', 'KHJ-BNG-2211', 'Traditional pair of 22K carved gold kadas suited for Odia weddings.', '22K', 24.000, 24.000, 0.000, 'per_gram', 550.00, 0.50, 0, 3.00, 'KH916HUID3', 'in_stock', '["/images/swarna-bangles.svg"]'::jsonb, false, true, 'approved'),
-       ('b1000000-0000-4000-8000-000000000004', $2, '50000000-0000-4000-8000-000000000004', '24K 999 Lakshmi Gold Coin (10g)', '24k-999-lakshmi-gold-coin-10g', 'MHG-COIN-2410', 'Certi-sealed 24K 999 purity investment gold coin with tamper-evident card.', '24K', 10.000, 10.000, 0.000, 'flat', 1200.00, 0.00, 0, 3.00, 'MH999COIN1', 'in_stock', '["/images/swarna-coin.svg"]'::jsonb, true, true, 'approved'),
-       ('b1000000-0000-4000-8000-000000000005', $1, '50000000-0000-4000-8000-000000000003', 'Chandbali Daily Studded Ring (18K)', 'chandbali-daily-studded-ring-18k', 'KHJ-RNG-1809', '18K diamond-cut daily wear ring crafted for lightweight comfort.', '18K', 5.200, 4.800, 0.400, 'percentage', 12.00, 1.00, 4500, 3.00, 'KH750HUID5', 'made_to_order', '["/images/swarna-ring.svg"]'::jsonb, false, true, 'approved')
+       ('b1000000-0000-4000-8000-000000000001', $1, '50000000-0000-4000-8000-000000000001', 'Konark Temple Bridal Haram (22K)', 'konark-temple-bridal-haram-22k', 'KHJ-HRM-2201', 'Handcrafted 22K Odia temple-motif bridal necklace with BIS HUID stamp.', '22K', 42.500, 41.200, 1.300, 'percentage', 9.50, 1.50, 2800, 3.00, 'KH916HUID1', 'in_stock', '["/images/swarna-necklace.svg"]'::jsonb, true, true, 'approved', 'published'),
+       ('b1000000-0000-4000-8000-000000000002', $2, '50000000-0000-4000-8000-000000000001', 'Utkal Heritage Bridal Necklace (22K)', 'utkal-heritage-bridal-necklace-22k', 'MHG-NCK-2204', 'Classic 22K bridal necklace with lower making charges for Angul & Talcher families.', '22K', 40.000, 40.000, 0.000, 'percentage', 7.25, 1.00, 0, 3.00, 'MH916HUID2', 'in_stock', '["/images/swarna-necklace.svg"]'::jsonb, true, true, 'approved', 'published'),
+       ('b1000000-0000-4000-8000-000000000003', $1, '50000000-0000-4000-8000-000000000002', 'Sankha Gold Kangan Pair (22K)', 'sankha-gold-kangan-pair-22k', 'KHJ-BNG-2211', 'Traditional pair of 22K carved gold kadas suited for Odia weddings.', '22K', 24.000, 24.000, 0.000, 'per_gram', 550.00, 0.50, 0, 3.00, 'KH916HUID3', 'in_stock', '["/images/swarna-bangles.svg"]'::jsonb, false, true, 'approved', 'published'),
+       ('b1000000-0000-4000-8000-000000000004', $2, '50000000-0000-4000-8000-000000000004', '24K 999 Lakshmi Gold Coin (10g)', '24k-999-lakshmi-gold-coin-10g', 'MHG-COIN-2410', 'Certi-sealed 24K 999 purity investment gold coin with tamper-evident card.', '24K', 10.000, 10.000, 0.000, 'flat', 1200.00, 0.00, 0, 3.00, 'MH999COIN1', 'in_stock', '["/images/swarna-coin.svg"]'::jsonb, true, true, 'approved', 'published'),
+       ('b1000000-0000-4000-8000-000000000005', $1, '50000000-0000-4000-8000-000000000003', 'Chandbali Daily Studded Ring (18K)', 'chandbali-daily-studded-ring-18k', 'KHJ-RNG-1809', '18K diamond-cut daily wear ring crafted for lightweight comfort.', '18K', 5.200, 4.800, 0.400, 'percentage', 12.00, 1.00, 4500, 3.00, 'KH750HUID5', 'made_to_order', '["/images/swarna-ring.svg"]'::jsonb, false, true, 'approved', 'published')
      ON CONFLICT (id) DO NOTHING`,
     [DEV_SEED_IDS.SHOP_KALINGA, DEV_SEED_IDS.SHOP_HINGULA]
   );

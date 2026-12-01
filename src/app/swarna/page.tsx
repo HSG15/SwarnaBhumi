@@ -80,6 +80,8 @@ export default function SwarnaPage() {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const [q, setQ] = useState("");
   const [cityId, setCityId] = useState("");
@@ -119,6 +121,7 @@ export default function SwarnaPage() {
 
   useEffect(() => {
     setLoading(true);
+    setLoadError(null);
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (cityId) params.set("cityId", cityId);
@@ -134,10 +137,13 @@ export default function SwarnaPage() {
           setProducts(res.data.products ?? []);
           setCategories(res.data.categories ?? []);
           setShops(res.data.shops ?? []);
+        } else {
+          setLoadError(res.error || "Unable to load Swarna catalogue.");
         }
       })
+      .catch(() => setLoadError("Unable to reach Swarna catalogue API."))
       .finally(() => setLoading(false));
-  }, [q, cityId, category, purity, maxBudget, maxWeight]);
+  }, [q, cityId, category, purity, maxBudget, maxWeight, reloadNonce]);
 
   const calcResult = useMemo(() => {
     const activeRate = Number(
@@ -320,6 +326,16 @@ export default function SwarnaPage() {
               <Card key={i} className="h-96 animate-pulse bg-ivory-200/50" />
             ))}
           </div>
+        ) : loadError ? (
+          <Card className="p-10 text-center space-y-3 border-red-200 bg-red-50/40">
+            <h3 className="font-serif text-2xl font-semibold text-bhumi-900">
+              Unable to Load Swarna Listings
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">{loadError}</p>
+            <Button type="button" variant="outline" onClick={() => setReloadNonce((n) => n + 1)}>
+              Retry
+            </Button>
+          </Card>
         ) : products.length === 0 ? (
           <Card className="p-12 text-center space-y-2.5 bg-ivory-50">
             <Coins className="mx-auto h-8 w-8 text-swarna-600" />

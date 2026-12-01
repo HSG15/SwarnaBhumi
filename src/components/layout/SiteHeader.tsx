@@ -10,6 +10,10 @@ import { cn } from "@/lib/utils";
 
 function getDashboardRouteForUser(user: SessionUser): { href: string; label: string } {
   if (user.roles.includes("admin")) return { href: "/dashboard/admin", label: "Admin Console" };
+  if (user.roles.includes("swarna_admin"))
+    return { href: "/dashboard/swarna-admin", label: "Swarna Admin" };
+  if (user.roles.includes("bhumi_admin"))
+    return { href: "/dashboard/bhumi-admin", label: "Bhumi Admin" };
   if (user.roles.includes("area_manager"))
     return { href: "/dashboard/manager", label: "Area Ops" };
   if (user.roles.includes("sales_rep"))

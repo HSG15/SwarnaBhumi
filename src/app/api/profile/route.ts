@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { handleApiError, jsonOk } from "@/lib/api/http";
 import { requireAuth } from "@/lib/auth/session";
-import { executeSql, queryOne, queryRows } from "@/lib/db/local-pg";
+import { executeSql, getBackendMode, queryOne, queryRows } from "@/lib/db/local-pg";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const updateProfileSchema = z.object({
   fullName: z.string().trim().min(2).max(120).optional(),
@@ -22,6 +23,41 @@ const updateProfileSchema = z.object({
 export async function GET() {
   try {
     const user = await requireAuth();
+    if (getBackendMode() === "supabase") {
+      const sb = await createSupabaseServerClient();
+      const [{ data: profileRaw }, { data: addrRaw }] = await Promise.all([
+        sb
+          .from("profiles")
+          .select("id, email, full_name, phone, preferred_city_id, cities(name)")
+          .eq("id", user.id)
+          .maybeSingle(),
+        sb
+          .from("customer_addresses")
+          .select("*, cities(name), localities(name)")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false }),
+      ]);
+
+      const profile = profileRaw
+        ? {
+            id: profileRaw.id,
+            email: profileRaw.email,
+            full_name: profileRaw.full_name,
+            phone: profileRaw.phone,
+            preferred_city_id: profileRaw.preferred_city_id,
+            preferred_city_name:
+              ((profileRaw.cities as unknown as Record<string, unknown>) ?? {}).name ?? null,
+          }
+        : null;
+
+      const addresses = (addrRaw ?? []).map((a: Record<string, unknown>) => ({
+        ...a,
+        city_name: ((a.cities as Record<string, unknown>) ?? {}).name ?? null,
+        locality_name: ((a.localities as Record<string, unknown>) ?? {}).name ?? null,
+      }));
+      return jsonOk({ profile, addresses, roles: user.roles });
+    }
+
     const profile = await queryOne(
       `SELECT p.id, p.email, p.full_name, p.phone, p.preferred_city_id, c.name AS preferred_city_name
        FROM public.profiles p
@@ -49,6 +85,32 @@ export async function PATCH(req: NextRequest) {
     const user = await requireAuth();
     const body = await req.json();
     const parsed = updateProfileSchema.parse(body);
+
+    if (getBackendMode() === "supabase") {
+      const sb = await createSupabaseServerClient();
+      if (
+        parsed.fullName !== undefined ||
+        parsed.phone !== undefined ||
+        parsed.preferredCityId !== undefined
+      ) {
+        const upd: Record<string, unknown> = {};
+        if (parsed.fullName !== undefined) upd.full_name = parsed.fullName;
+        if (parsed.phone !== undefined) upd.phone = parsed.phone;
+        if (parsed.preferredCityId !== undefined) upd.preferred_city_id = parsed.preferredCityId;
+        await sb.from("profiles").update(upd).eq("id", user.id);
+      }
+      if (parsed.address) {
+        await sb.from("customer_addresses").insert({
+          user_id: user.id,
+          label: parsed.address.label,
+          address_line: parsed.address.addressLine,
+          city_id: parsed.address.cityId ?? null,
+          locality_id: parsed.address.localityId ?? null,
+          pincode: parsed.address.pincode ?? null,
+        });
+      }
+      return jsonOk({ updated: true });
+    }
 
     if (parsed.fullName !== undefined || parsed.phone !== undefined || parsed.preferredCityId !== undefined) {
       await executeSql(

@@ -37,11 +37,36 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     const user = authData.user;
     if (!user) return null;
 
-    const { data: profile } = await supabase
+    let { data: profile } = await supabase
       .from("profiles")
       .select("id, email, full_name, phone, preferred_city_id, is_active")
       .eq("id", user.id)
-      .single();
+      .maybeSingle();
+
+    if (!profile) {
+      await ensureSupabaseCustomerProfile({
+        userId: user.id,
+        email: (user.email || "").toLowerCase(),
+        fullName:
+          typeof user.user_metadata?.full_name === "string"
+            ? user.user_metadata.full_name
+            : undefined,
+        phone:
+          typeof user.user_metadata?.phone === "string"
+            ? user.user_metadata.phone
+            : undefined,
+        preferredCityId:
+          typeof user.user_metadata?.preferred_city_id === "string"
+            ? user.user_metadata.preferred_city_id
+            : null,
+      });
+      const retry = await supabase
+        .from("profiles")
+        .select("id, email, full_name, phone, preferred_city_id, is_active")
+        .eq("id", user.id)
+        .maybeSingle();
+      profile = retry.data;
+    }
 
     if (!profile || !profile.is_active) return null;
 
@@ -145,46 +170,210 @@ export async function clearLocalSessionCookie() {
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
 
+export function isVerticalAdmin(
+  user: SessionUser,
+  vertical: "swarna" | "bhumi"
+): boolean {
+  if (user.roles.includes("admin")) return true;
+  if (vertical === "swarna") return user.roles.includes("swarna_admin");
+  return user.roles.includes("bhumi_admin");
+}
+
+export function isAnyAdmin(user: SessionUser): boolean {
+  return (
+    user.roles.includes("admin") ||
+    user.roles.includes("swarna_admin") ||
+    user.roles.includes("bhumi_admin")
+  );
+}
+
+export async function requireVerticalAdmin(
+  vertical: "swarna" | "bhumi"
+): Promise<SessionUser> {
+  const user = await requireAuth();
+  if (!isVerticalAdmin(user, vertical)) {
+    throw new HttpError(
+      403,
+      vertical === "swarna"
+        ? "Forbidden: Only Swarna-Admin may manage Swarna gold & jewellery operations."
+        : "Forbidden: Only Bhumi-Admin may manage Bhumi land & property operations."
+    );
+  }
+  return user;
+}
+
+const OTP_COOLDOWN_MS = 60_000;
+const otpCooldownMap = new Map<string, number>();
+
+export function resetOtpCooldownForTests() {
+  otpCooldownMap.clear();
+}
+
+export function enforceOtpCooldown(key: string): number {
+  const now = Date.now();
+  const lastSentAt = otpCooldownMap.get(key) ?? 0;
+  const elapsed = now - lastSentAt;
+  if (lastSentAt > 0 && elapsed < OTP_COOLDOWN_MS) {
+    const retryAfterSeconds = Math.ceil((OTP_COOLDOWN_MS - elapsed) / 1000);
+    throw new HttpError(
+      429,
+      `Please wait ${retryAfterSeconds}s before requesting another verification email.`,
+      { retryAfterSeconds }
+    );
+  }
+  otpCooldownMap.set(key, now);
+  return Math.ceil(OTP_COOLDOWN_MS / 1000);
+}
+
+export async function ensureSupabaseCustomerProfile(input: {
+  userId: string;
+  email: string;
+  fullName?: string;
+  phone?: string;
+  preferredCityId?: string | null;
+}): Promise<{ user: SessionUser; newlyActivated: boolean }> {
+  const normalizedEmail = input.email.toLowerCase();
+  const admin = createSupabaseAdminClient();
+
+  const { data: existingProfile } = await admin
+    .from("profiles")
+    .select("id, email, full_name, phone, preferred_city_id, is_active")
+    .eq("id", input.userId)
+    .maybeSingle();
+
+  const resolvedName =
+    input.fullName?.trim() ||
+    existingProfile?.full_name ||
+    normalizedEmail.split("@")[0] ||
+    "Customer";
+
+  let newlyActivated = false;
+  if (!existingProfile) {
+    newlyActivated = true;
+    await admin.from("profiles").upsert({
+      id: input.userId,
+      email: normalizedEmail,
+      full_name: resolvedName,
+      phone: input.phone ?? null,
+      preferred_city_id: input.preferredCityId ?? null,
+      is_active: true,
+    });
+  } else if (input.fullName || input.phone || input.preferredCityId !== undefined) {
+    await admin
+      .from("profiles")
+      .update({
+        full_name: input.fullName?.trim() || existingProfile.full_name,
+        phone: input.phone ?? existingProfile.phone,
+        preferred_city_id:
+          input.preferredCityId !== undefined
+            ? input.preferredCityId
+            : existingProfile.preferred_city_id,
+      })
+      .eq("id", input.userId);
+  }
+
+  const { data: existingRoles } = await admin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", input.userId)
+    .eq("is_active", true);
+
+  let roles = (existingRoles ?? []).map((r) => r.role as AppRole);
+  if (roles.length === 0) {
+    // Public registration & OTP verification NEVER grant non-customer roles
+    await admin.from("user_roles").upsert(
+      { user_id: input.userId, role: "customer", is_active: true },
+      { onConflict: "user_id,role" }
+    );
+    roles = ["customer"];
+    newlyActivated = true;
+  }
+
+  return {
+    newlyActivated,
+    user: {
+      id: input.userId,
+      email: normalizedEmail,
+      fullName: resolvedName,
+      phone: input.phone ?? existingProfile?.phone ?? null,
+      preferredCityId:
+        input.preferredCityId !== undefined
+          ? input.preferredCityId
+          : existingProfile?.preferred_city_id ?? null,
+      roles,
+    },
+  };
+}
+
 export async function registerCustomerAccount(input: {
   email: string;
   password: string;
   fullName: string;
   phone?: string;
   preferredCityId?: string | null;
-}): Promise<SessionUser> {
+}): Promise<{
+  user: SessionUser | null;
+  requiresOtpVerification: boolean;
+  email: string;
+  cooldownSeconds: number;
+  newlyActivated: boolean;
+}> {
   const normalizedEmail = input.email.toLowerCase();
   const mode = getBackendMode();
 
   if (mode === "supabase") {
+    const cooldownSeconds = enforceOtpCooldown(`signup:${normalizedEmail}`);
     const supabase = await createSupabaseServerClient();
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     const { data, error } = await supabase.auth.signUp({
       email: normalizedEmail,
       password: input.password,
-      options: { data: { full_name: input.fullName } },
+      options: {
+        emailRedirectTo: `${appUrl}/api/auth/callback?next=/dashboard/customer`,
+        data: {
+          full_name: input.fullName,
+          phone: input.phone ?? null,
+          preferred_city_id: input.preferredCityId ?? null,
+        },
+      },
     });
-    if (error || !data.user) {
-      throw new HttpError(400, error?.message ?? "Unable to register account.");
+    if (error) {
+      throw new HttpError(400, error.message || "Unable to register account.");
     }
-    const admin = createSupabaseAdminClient();
-    await admin.from("profiles").upsert({
-      id: data.user.id,
-      email: normalizedEmail,
-      full_name: input.fullName,
-      phone: input.phone ?? null,
-      preferred_city_id: input.preferredCityId ?? null,
-    });
-    await admin.from("user_roles").upsert({
-      user_id: data.user.id,
-      role: "customer",
-      is_active: true,
-    });
-    return {
-      id: data.user.id,
+    if (!data.user) {
+      throw new HttpError(400, "Unable to initiate customer signup.");
+    }
+    if (Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new HttpError(
+        409,
+        "An account with this email is already registered. Please sign in or use Email OTP Login."
+      );
+    }
+
+    if (!data.session) {
+      // Supabase native 6-digit email OTP verification required
+      return {
+        user: null,
+        requiresOtpVerification: true,
+        email: normalizedEmail,
+        cooldownSeconds,
+        newlyActivated: false,
+      };
+    }
+
+    const { user, newlyActivated } = await ensureSupabaseCustomerProfile({
+      userId: data.user.id,
       email: normalizedEmail,
       fullName: input.fullName,
-      phone: input.phone ?? null,
+      phone: input.phone,
       preferredCityId: input.preferredCityId ?? null,
-      roles: ["customer"],
+    });
+    return {
+      user,
+      requiresOtpVerification: false,
+      email: normalizedEmail,
+      cooldownSeconds,
+      newlyActivated,
     };
   }
 
@@ -209,11 +398,15 @@ export async function registerCustomerAccount(input: {
     );
     await pg.query(
       `INSERT INTO public.profiles (id, email, full_name, phone, preferred_city_id)
-       VALUES ($1, $2, $3, $4, $5)`,
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (id) DO UPDATE SET
+         full_name = EXCLUDED.full_name,
+         phone = COALESCE(EXCLUDED.phone, public.profiles.phone),
+         preferred_city_id = COALESCE(EXCLUDED.preferred_city_id, public.profiles.preferred_city_id)`,
       [userId, normalizedEmail, input.fullName, input.phone ?? null, input.preferredCityId ?? null]
     );
     await pg.query(
-      `INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'customer')`,
+      `INSERT INTO public.user_roles (user_id, role) VALUES ($1, 'customer') ON CONFLICT (user_id, role) DO NOTHING`,
       [userId]
     );
     await pg.exec("COMMIT");
@@ -225,13 +418,229 @@ export async function registerCustomerAccount(input: {
   await setLocalSessionCookie(userId, normalizedEmail);
 
   return {
-    id: userId,
+    user: {
+      id: userId,
+      email: normalizedEmail,
+      fullName: input.fullName,
+      phone: input.phone ?? null,
+      preferredCityId: input.preferredCityId ?? null,
+      roles: ["customer"],
+    },
+    requiresOtpVerification: false,
     email: normalizedEmail,
-    fullName: input.fullName,
-    phone: input.phone ?? null,
-    preferredCityId: input.preferredCityId ?? null,
-    roles: ["customer"],
+    cooldownSeconds: 60,
+    newlyActivated: true,
   };
+}
+
+export async function sendSupabaseEmailOtp(input: {
+  email: string;
+  mode: "login" | "signup";
+  fullName?: string;
+  phone?: string;
+  preferredCityId?: string | null;
+  password?: string;
+}): Promise<{ email: string; otpType: "signup" | "email"; cooldownSeconds: number }> {
+  if (getBackendMode() !== "supabase") {
+    throw new HttpError(
+      503,
+      "Live 6-digit email OTP verification requires Supabase Auth configuration (NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY) with Brevo SMTP."
+    );
+  }
+
+  const normalizedEmail = input.email.toLowerCase();
+  const cooldownSeconds = enforceOtpCooldown(`${input.mode}:${normalizedEmail}`);
+  const supabase = await createSupabaseServerClient();
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+  if (input.mode === "signup" && input.password) {
+    const { data, error } = await supabase.auth.signUp({
+      email: normalizedEmail,
+      password: input.password,
+      options: {
+        emailRedirectTo: `${appUrl}/api/auth/callback?next=/dashboard/customer`,
+        data: {
+          full_name: input.fullName || normalizedEmail.split("@")[0],
+          phone: input.phone ?? null,
+          preferred_city_id: input.preferredCityId ?? null,
+        },
+      },
+    });
+    if (error) {
+      throw new HttpError(400, error.message);
+    }
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw new HttpError(409, "Account already exists. Use Email OTP Sign In instead.");
+    }
+    return { email: normalizedEmail, otpType: "signup", cooldownSeconds };
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: {
+      shouldCreateUser: input.mode === "signup",
+      emailRedirectTo: `${appUrl}/api/auth/callback?next=/dashboard/customer`,
+      data:
+        input.mode === "signup"
+          ? {
+              full_name: input.fullName || normalizedEmail.split("@")[0],
+              phone: input.phone ?? null,
+              preferred_city_id: input.preferredCityId ?? null,
+            }
+          : undefined,
+    },
+  });
+
+  if (error) {
+    throw new HttpError(400, error.message || "Failed to dispatch Supabase OTP email.");
+  }
+
+  return { email: normalizedEmail, otpType: "email", cooldownSeconds };
+}
+
+export async function verifySupabaseEmailOtp(input: {
+  email: string;
+  token: string;
+  type: "email" | "signup" | "recovery";
+  fullName?: string;
+  phone?: string;
+  preferredCityId?: string | null;
+}): Promise<{ user: SessionUser; newlyActivated: boolean }> {
+  if (getBackendMode() !== "supabase") {
+    throw new HttpError(
+      503,
+      "Live email OTP verification requires Supabase Auth configuration."
+    );
+  }
+
+  const normalizedEmail = input.email.toLowerCase();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.verifyOtp({
+    email: normalizedEmail,
+    token: input.token,
+    type: input.type,
+  });
+
+  if (error || !data.user) {
+    throw new HttpError(
+      401,
+      error?.message || "Invalid or expired 6-digit verification code."
+    );
+  }
+
+  const { user, newlyActivated } = await ensureSupabaseCustomerProfile({
+    userId: data.user.id,
+    email: normalizedEmail,
+    fullName:
+      input.fullName ??
+      (typeof data.user.user_metadata?.full_name === "string"
+        ? data.user.user_metadata.full_name
+        : undefined),
+    phone:
+      input.phone ??
+      (typeof data.user.user_metadata?.phone === "string"
+        ? data.user.user_metadata.phone
+        : undefined),
+    preferredCityId:
+      input.preferredCityId !== undefined
+        ? input.preferredCityId
+        : typeof data.user.user_metadata?.preferred_city_id === "string"
+        ? data.user.user_metadata.preferred_city_id
+        : null,
+  });
+
+  return { user, newlyActivated };
+}
+
+export async function resendSupabaseEmailOtp(input: {
+  email: string;
+  type: "signup" | "email";
+}): Promise<{ email: string; cooldownSeconds: number }> {
+  if (getBackendMode() !== "supabase") {
+    throw new HttpError(503, "Live OTP resend requires Supabase Auth configuration.");
+  }
+
+  const normalizedEmail = input.email.toLowerCase();
+  const cooldownSeconds = enforceOtpCooldown(`resend:${input.type}:${normalizedEmail}`);
+  const supabase = await createSupabaseServerClient();
+
+  if (input.type === "signup") {
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: normalizedEmail,
+    });
+    if (error) {
+      throw new HttpError(400, error.message || "Failed to resend confirmation OTP.");
+    }
+    return { email: normalizedEmail, cooldownSeconds };
+  }
+
+  const { error } = await supabase.auth.signInWithOtp({
+    email: normalizedEmail,
+    options: { shouldCreateUser: false },
+  });
+  if (error) {
+    throw new HttpError(400, error.message || "Failed to resend sign-in OTP.");
+  }
+  return { email: normalizedEmail, cooldownSeconds };
+}
+
+export async function requestSupabasePasswordReset(
+  email: string
+): Promise<{ sent: boolean; cooldownSeconds: number }> {
+  if (getBackendMode() !== "supabase") {
+    throw new HttpError(
+      503,
+      "Self-service email password reset requires Supabase Auth + Brevo SMTP configuration."
+    );
+  }
+  const normalizedEmail = email.toLowerCase();
+  const cooldownSeconds = enforceOtpCooldown(`recovery:${normalizedEmail}`);
+  const supabase = await createSupabaseServerClient();
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+  const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+    redirectTo: `${appUrl}/api/auth/callback?next=/reset-password`,
+  });
+  if (error) {
+    console.warn("[SwarnaBhumi PasswordReset Warning]", error.message);
+  }
+  return { sent: true, cooldownSeconds };
+}
+
+export async function completeSupabasePasswordReset(input: {
+  password: string;
+  email?: string;
+  token?: string;
+}): Promise<{ updated: boolean }> {
+  if (getBackendMode() !== "supabase") {
+    throw new HttpError(503, "Password reset requires Supabase Auth configuration.");
+  }
+  const supabase = await createSupabaseServerClient();
+  if (input.email && input.token) {
+    const { error: otpErr } = await supabase.auth.verifyOtp({
+      email: input.email.toLowerCase(),
+      token: input.token,
+      type: "recovery",
+    });
+    if (otpErr) {
+      throw new HttpError(401, otpErr.message || "Invalid or expired recovery code.");
+    }
+  }
+
+  const { data: userCheck } = await supabase.auth.getUser();
+  if (!userCheck.user) {
+    throw new HttpError(
+      401,
+      "Recovery session expired or invalid. Please request a fresh password reset email."
+    );
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: input.password });
+  if (error) {
+    throw new HttpError(400, error.message || "Unable to update password.");
+  }
+  return { updated: true };
 }
 
 export async function authenticateWithPassword(

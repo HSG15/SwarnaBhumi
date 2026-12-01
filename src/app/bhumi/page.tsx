@@ -52,6 +52,8 @@ export default function BhumiPage() {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const [q, setQ] = useState("");
   const [districtId, setDistrictId] = useState("");
@@ -87,6 +89,7 @@ export default function BhumiPage() {
 
   useEffect(() => {
     setLoading(true);
+    setLoadError(null);
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (districtId) params.set("districtId", districtId);
@@ -101,9 +104,11 @@ export default function BhumiPage() {
       .then((r) => r.json())
       .then((res) => {
         if (res.ok) setProperties(res.data.properties ?? []);
+        else setLoadError(res.error || "Unable to load Bhumi property catalogue.");
       })
+      .catch(() => setLoadError("Unable to reach Bhumi property API."))
       .finally(() => setLoading(false));
-  }, [q, districtId, cityId, localityId, propertyType, maxPrice, minArea, sellerType]);
+  }, [q, districtId, cityId, localityId, propertyType, maxPrice, minArea, sellerType, reloadNonce]);
 
   const filteredCities = districtId
     ? cities.filter((c) => c.district_id === districtId)
@@ -281,6 +286,16 @@ export default function BhumiPage() {
               <Card key={i} className="h-96 animate-pulse bg-ivory-200/50" />
             ))}
           </div>
+        ) : loadError ? (
+          <Card className="p-10 text-center space-y-3 border-red-200 bg-red-50/40">
+            <h3 className="font-serif text-2xl font-semibold text-bhumi-900">
+              Unable to Load Bhumi Listings
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto">{loadError}</p>
+            <Button type="button" variant="outline" onClick={() => setReloadNonce((n) => n + 1)}>
+              Retry
+            </Button>
+          </Card>
         ) : properties.length === 0 ? (
           <Card className="p-12 text-center space-y-2.5 bg-ivory-50">
             <Building2 className="mx-auto h-8 w-8 text-bhumi-600" />

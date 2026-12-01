@@ -4,7 +4,9 @@ export type AppRole =
   | "property_partner"
   | "sales_rep"
   | "area_manager"
-  | "admin";
+  | "admin"
+  | "swarna_admin"
+  | "bhumi_admin";
 
 export type BusinessVertical = "swarna" | "bhumi";
 

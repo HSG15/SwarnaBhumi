@@ -13,9 +13,10 @@ import { PropertyMap } from "@/components/maps/PropertyMap";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSessionUser } from "@/lib/auth/session";
-import { executeSql, getLocalPg, queryOne, queryRows } from "@/lib/db/local-pg";
-import { seedDatabase } from "@/lib/db/seed";
+import { executeSql, getBackendMode } from "@/lib/db/local-pg";
+import { getPublishedBhumiPropertyDetail } from "@/lib/repositories/catalog";
 import { formatInr } from "@/lib/services/gold-calculator";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,12 +25,12 @@ export default async function BhumiPropertyDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const pg = await getLocalPg();
-  await seedDatabase(pg);
   const { id } = await params;
   const user = await getSessionUser();
+  const detail = await getPublishedBhumiPropertyDetail(id);
+  if (!detail) notFound();
 
-  const property = await queryOne<{
+  const property = detail.property as unknown as {
     id: string;
     partner_id: string;
     title: string;
@@ -68,42 +69,9 @@ export default async function BhumiPropertyDetailPage({
     partner_rera_no: string | null;
     builder_name: string | null;
     builder_rera_no: string | null;
-  }>(
-    `SELECT p.*, s.name AS state_name, d.name AS district_name, c.name AS city_name,
-            l.name AS locality_name, pp.business_name AS partner_business_name,
-            pp.partner_type, pp.verification_badge AS partner_verification_badge,
-            pp.rera_registration_no AS partner_rera_no,
-            b.name AS builder_name, b.rera_project_no AS builder_rera_no
-     FROM public.properties p
-     JOIN public.states s ON s.id = p.state_id
-     JOIN public.districts d ON d.id = p.district_id
-     JOIN public.cities c ON c.id = p.city_id
-     LEFT JOIN public.localities l ON l.id = p.locality_id
-     JOIN public.partner_profiles pp ON pp.id = p.partner_id
-     LEFT JOIN public.builders b ON b.id = p.builder_id
-     WHERE (p.id::text = $1 OR p.slug = $1)
-       AND p.listing_status = 'published'
-       AND pp.approval_status = 'approved'`,
-    [id]
-  );
-
-  if (!property) notFound();
-
-  if (user) {
-    await executeSql(
-      `INSERT INTO public.recently_viewed (user_id, item_type, item_id, viewed_at)
-       VALUES ($1, 'property', $2, now())
-       ON CONFLICT (user_id, item_type, item_id) DO UPDATE SET viewed_at = now()`,
-      [user.id, property.id]
-    );
-  }
-
-  const amenities = await queryRows<{ amenity_name: string }>(
-    `SELECT amenity_name FROM public.property_amenities WHERE property_id = $1 ORDER BY amenity_name`,
-    [property.id]
-  );
-
-  const docs = await queryRows<{
+  };
+  const amenities = detail.amenities;
+  const docs = detail.docs as Array<{
     id: string;
     document_type: string;
     file_name: string;
@@ -111,11 +79,29 @@ export default async function BhumiPropertyDetailPage({
     reviewed_at: string | null;
     review_notes: string | null;
     verification_limitations: string | null;
-  }>(
-    `SELECT id, document_type, file_name, review_status, reviewed_at, review_notes, verification_limitations
-     FROM public.property_documents WHERE property_id = $1 ORDER BY created_at DESC`,
-    [property.id]
-  );
+  }>;
+
+  if (user) {
+    if (getBackendMode() === "supabase") {
+      const supabase = await createSupabaseServerClient();
+      await supabase.from("recently_viewed").upsert(
+        {
+          user_id: user.id,
+          item_type: "property",
+          item_id: property.id,
+          viewed_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,item_type,item_id" }
+      );
+    } else {
+      await executeSql(
+        `INSERT INTO public.recently_viewed (user_id, item_type, item_id, viewed_at)
+         VALUES ($1, 'property', $2, now())
+         ON CONFLICT (user_id, item_type, item_id) DO UPDATE SET viewed_at = now()`,
+        [user.id, property.id]
+      );
+    }
+  }
 
   return (
     <div className="bg-ivory-50/40">
@@ -227,8 +213,8 @@ export default async function BhumiPropertyDetailPage({
                     </h4>
                     <div className="flex flex-wrap gap-2">
                       {amenities.map((a) => (
-                        <Badge key={a.amenity_name} variant="outline">
-                          {a.amenity_name}
+                        <Badge key={a} variant="outline">
+                          {a}
                         </Badge>
                       ))}
                     </div>

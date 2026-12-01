@@ -72,10 +72,11 @@ export function getLocalUploadsRoot(): string {
 export async function saveValidatedUpload(params: {
   bucket: "partner-documents" | "property-documents" | "listing-media";
   ownerId: string;
+  vertical?: "swarna" | "bhumi";
   fileName: string;
   mimeType: string;
   buffer: Buffer;
-}): Promise<{ storagePath: string; safeFileName: string; sizeBytes: number }> {
+}): Promise<{ storagePath: string; publicUrl: string; safeFileName: string; sizeBytes: number }> {
   validateUploadFile({
     fileName: params.fileName,
     mimeType: params.mimeType,
@@ -88,21 +89,31 @@ export async function saveValidatedUpload(params: {
     .replace(/[^a-zA-Z0-9_-]/g, "_")
     .slice(0, 60);
   const safeFileName = `${safeBase || "file"}${ext}`;
-  const objectKey = `${params.bucket}/${params.ownerId}/${randomUUID()}_${safeFileName}`;
+  const prefix = params.vertical ? `${params.vertical}/${params.ownerId}` : params.ownerId;
+  const relativePath = `${prefix}/${randomUUID()}_${safeFileName}`;
+  const objectKey = `${params.bucket}/${relativePath}`;
 
   if (getBackendMode() === "supabase") {
     const admin = createSupabaseAdminClient();
     const { error } = await admin.storage
       .from(params.bucket)
-      .upload(objectKey.replace(`${params.bucket}/`, ""), params.buffer, {
+      .upload(relativePath, params.buffer, {
         contentType: params.mimeType,
         upsert: false,
       });
     if (error) {
       throw new HttpError(500, `Storage upload failed: ${error.message}`);
     }
+    let publicUrl = `/api/storage/${objectKey}`;
+    if (params.bucket === "listing-media") {
+      const { data } = admin.storage.from(params.bucket).getPublicUrl(relativePath);
+      if (data?.publicUrl) {
+        publicUrl = data.publicUrl;
+      }
+    }
     return {
-      storagePath: objectKey,
+      storagePath: publicUrl,
+      publicUrl,
       safeFileName,
       sizeBytes: params.buffer.byteLength,
     };
@@ -116,8 +127,10 @@ export async function saveValidatedUpload(params: {
   fs.mkdirSync(path.dirname(absPath), { recursive: true });
   fs.writeFileSync(absPath, params.buffer);
 
+  const localUrl = `/api/storage/${objectKey}`;
   return {
-    storagePath: `/api/storage/${objectKey}`,
+    storagePath: localUrl,
+    publicUrl: localUrl,
     safeFileName,
     sizeBytes: params.buffer.byteLength,
   };
