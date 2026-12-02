@@ -235,11 +235,14 @@ export async function ensureSupabaseCustomerProfile(input: {
   const normalizedEmail = input.email.toLowerCase();
   const admin = createSupabaseAdminClient();
 
-  const { data: existingProfile } = await admin
+  const { data: existingProfile, error: selProfErr } = await admin
     .from("profiles")
     .select("id, email, full_name, phone, preferred_city_id, is_active")
     .eq("id", input.userId)
     .maybeSingle();
+  if (selProfErr) {
+    throw new HttpError(500, `Failed reading customer profile: ${selProfErr.message}`);
+  }
 
   const resolvedName =
     input.fullName?.trim() ||
@@ -250,7 +253,7 @@ export async function ensureSupabaseCustomerProfile(input: {
   let newlyActivated = false;
   if (!existingProfile) {
     newlyActivated = true;
-    await admin.from("profiles").upsert({
+    const { error: upsertErr } = await admin.from("profiles").upsert({
       id: input.userId,
       email: normalizedEmail,
       full_name: resolvedName,
@@ -258,8 +261,11 @@ export async function ensureSupabaseCustomerProfile(input: {
       preferred_city_id: input.preferredCityId ?? null,
       is_active: true,
     });
+    if (upsertErr) {
+      throw new HttpError(500, `Failed saving customer profile: ${upsertErr.message}`);
+    }
   } else if (input.fullName || input.phone || input.preferredCityId !== undefined) {
-    await admin
+    const { error: updErr } = await admin
       .from("profiles")
       .update({
         full_name: input.fullName?.trim() || existingProfile.full_name,
@@ -270,21 +276,30 @@ export async function ensureSupabaseCustomerProfile(input: {
             : existingProfile.preferred_city_id,
       })
       .eq("id", input.userId);
+    if (updErr) {
+      throw new HttpError(500, `Failed updating customer profile: ${updErr.message}`);
+    }
   }
 
-  const { data: existingRoles } = await admin
+  const { data: existingRoles, error: rolesErr } = await admin
     .from("user_roles")
     .select("role")
     .eq("user_id", input.userId)
     .eq("is_active", true);
+  if (rolesErr) {
+    throw new HttpError(500, `Failed reading user roles: ${rolesErr.message}`);
+  }
 
   let roles = (existingRoles ?? []).map((r) => r.role as AppRole);
   if (roles.length === 0) {
     // Public registration & OTP verification NEVER grant non-customer roles
-    await admin.from("user_roles").upsert(
+    const { error: roleUpsertErr } = await admin.from("user_roles").upsert(
       { user_id: input.userId, role: "customer", is_active: true },
       { onConflict: "user_id,role" }
     );
+    if (roleUpsertErr) {
+      throw new HttpError(500, `Failed assigning customer role: ${roleUpsertErr.message}`);
+    }
     roles = ["customer"];
     newlyActivated = true;
   }
@@ -483,10 +498,10 @@ export async function sendSupabaseEmailOtp(input: {
       data:
         input.mode === "signup"
           ? {
-              full_name: input.fullName || normalizedEmail.split("@")[0],
-              phone: input.phone ?? null,
-              preferred_city_id: input.preferredCityId ?? null,
-            }
+            full_name: input.fullName || normalizedEmail.split("@")[0],
+            phone: input.phone ?? null,
+            preferred_city_id: input.preferredCityId ?? null,
+          }
           : undefined,
     },
   });
@@ -545,8 +560,8 @@ export async function verifySupabaseEmailOtp(input: {
       input.preferredCityId !== undefined
         ? input.preferredCityId
         : typeof data.user.user_metadata?.preferred_city_id === "string"
-        ? data.user.user_metadata.preferred_city_id
-        : null,
+          ? data.user.user_metadata.preferred_city_id
+          : null,
   });
 
   return { user, newlyActivated };

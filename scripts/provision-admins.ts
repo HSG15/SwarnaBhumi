@@ -79,27 +79,31 @@ async function provisionSupabase(specs: AdminSpec[]) {
       });
     }
 
-    await admin.from("profiles").upsert({
+    const { error: profErr } = await admin.from("profiles").upsert({
       id: userId,
       email: spec.email,
       full_name: spec.fullName,
       phone: spec.phone,
       is_active: true,
     });
+    if (profErr) throw new Error(`Failed upserting profile for ${spec.email}: ${profErr.message}`);
 
     // Enforce strict vertical role separation (clear conflicting roles)
-    await admin.from("user_roles").delete().eq("user_id", userId);
-    await admin.from("user_roles").insert({
+    const { error: delRoleErr } = await admin.from("user_roles").delete().eq("user_id", userId);
+    if (delRoleErr) throw new Error(`Failed clearing roles for ${spec.email}: ${delRoleErr.message}`);
+
+    const { error: insRoleErr } = await admin.from("user_roles").insert({
       user_id: userId,
       role: spec.role,
       is_active: true,
     });
+    if (insRoleErr) throw new Error(`Failed assigning ${spec.role} to ${spec.email}: ${insRoleErr.message}`);
 
     // Provision official platform showcase partner/showroom so admin-published listings appear seamlessly
     if (spec.role === "swarna_admin") {
       const partnerId = "a0000000-0000-4000-8000-000000000091";
       const shopId = "b0000000-0000-4000-8000-000000000091";
-      await admin.from("partner_profiles").upsert({
+      const { error: ppErr } = await admin.from("partner_profiles").upsert({
         id: partnerId,
         owner_user_id: userId,
         business_name: "SwarnaBhumi Verified Swarna Desk",
@@ -111,14 +115,16 @@ async function provisionSupabase(specs: AdminSpec[]) {
         approval_status: "approved",
         verification_badge: "verified_business",
       });
-      const { data: bbsrCity } = await admin
+      if (ppErr) throw new Error(`Failed creating Swarna Desk partner: ${ppErr.message}`);
+      const { data: bbsrCity, error: cityErr } = await admin
         .from("cities")
         .select("id, district_id")
         .eq("is_operational", true)
         .limit(1)
         .maybeSingle();
+      if (cityErr) throw new Error(`Failed reading operational cities: ${cityErr.message}`);
       if (bbsrCity) {
-        await admin.from("gold_shops").upsert({
+        const { error: shopErr } = await admin.from("gold_shops").upsert({
           id: shopId,
           partner_id: partnerId,
           name: "SwarnaBhumi Flagship Curated Jewellery",
@@ -131,10 +137,11 @@ async function provisionSupabase(specs: AdminSpec[]) {
           is_published: true,
           verification_status: "verified_seller",
         });
+        if (shopErr) throw new Error(`Failed creating Flagship Swarna shop: ${shopErr.message}`);
       }
     } else {
       const partnerId = "a0000000-0000-4000-8000-000000000092";
-      await admin.from("partner_profiles").upsert({
+      const { error: ppErr } = await admin.from("partner_profiles").upsert({
         id: partnerId,
         owner_user_id: userId,
         business_name: "SwarnaBhumi Verified Bhumi Desk",
@@ -146,6 +153,7 @@ async function provisionSupabase(specs: AdminSpec[]) {
         approval_status: "approved",
         verification_badge: "verified_business",
       });
+      if (ppErr) throw new Error(`Failed creating Bhumi Desk partner: ${ppErr.message}`);
     }
 
     console.log(`Provisioned Supabase ${spec.role}: ${spec.email}`);

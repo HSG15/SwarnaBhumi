@@ -22,8 +22,9 @@ All production authentication, PostgreSQL database storage, media storage, and t
    2. [`supabase/migrations/0002_rls_policies.sql`](../supabase/migrations/0002_rls_policies.sql)
    3. [`supabase/migrations/0003_seed_rbac_permissions.sql`](../supabase/migrations/0003_seed_rbac_permissions.sql)
    4. [`supabase/migrations/0004_vertical_admins_otp_email.sql`](../supabase/migrations/0004_vertical_admins_otp_email.sql)
-   5. [`supabase/seed.sql`](../supabase/seed.sql) (Odisha geography & jewellery categories ONLY — zero mock products/passwords)
-   6. [`supabase/storage_setup.sql`](../supabase/storage_setup.sql) (Creates `listing-media` public bucket plus private `partner-documents` & `property-documents` buckets + RLS)
+   5. [`supabase/migrations/0005_supabase_role_grants.sql`](../supabase/migrations/0005_supabase_role_grants.sql) (Grants `anon`, `authenticated`, and `service_role` table/sequence/function privileges on `public` with RLS enforced)
+   6. [`supabase/seed.sql`](../supabase/seed.sql) (Odisha geography & jewellery categories ONLY — zero mock products/passwords)
+   7. [`supabase/storage_setup.sql`](../supabase/storage_setup.sql) (Creates `listing-media` public bucket plus private `partner-documents` & `property-documents` buckets + RLS)
 3. Copy **Project URL**, **anon public key**, and **service_role secret key** (Project Settings → API) into `.env.local` / Vercel Environment Variables:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
