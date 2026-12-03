@@ -7,6 +7,7 @@ import { ArrowUpRight, KeyRound, Loader2, MailCheck, ShieldCheck } from "lucide-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { OtpInput } from "@/components/ui/otp-input";
 
 const DEV_ACCOUNTS = [
   { label: "Customer (Talcher)", email: "customer@swarnabhumi.dev", role: "customer" },
@@ -93,11 +94,11 @@ export default function LoginPage() {
         if (data.details?.retryAfterSeconds) {
           setCooldown(Number(data.details.retryAfterSeconds));
         }
-        throw new Error(data.error || "Unable to send 6-digit OTP email.");
+        throw new Error(data.error || "Unable to send 8-digit OTP email.");
       }
       setOtpSent(true);
       setCooldown(Number(data.data?.cooldownSeconds ?? 60));
-      setInfo(data.data?.message || "A 6-digit verification code has been emailed to you.");
+      setInfo(data.data?.message || "An 8-digit verification code has been emailed to you.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "OTP request failed.");
     } finally {
@@ -107,6 +108,10 @@ export default function LoginPage() {
 
   async function handleVerifyLoginOtp(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^\d{6,10}$/.test(otpToken.trim())) {
+      setError("Please enter the complete 8-digit code from your email.");
+      return;
+    }
     setLoading(true);
     setError(null);
     setInfo(null);
@@ -118,7 +123,7 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Invalid or expired 6-digit OTP.");
+        throw new Error(data.error || "Invalid or expired OTP code.");
       }
       const roles: string[] = data.data.user.roles ?? [];
       router.push(routeForRoles(roles));
@@ -148,7 +153,7 @@ export default function LoginPage() {
         throw new Error(data.error || "Unable to resend OTP.");
       }
       setCooldown(Number(data.data?.cooldownSeconds ?? 60));
-      setInfo("Fresh 6-digit verification code sent.");
+      setInfo("Fresh 8-digit verification code sent.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Resend failed.");
     } finally {
@@ -173,7 +178,7 @@ export default function LoginPage() {
               Sign In
             </CardTitle>
             <CardDescription>
-              Sign in with password or 6-digit email OTP via Supabase Auth.
+              Sign in with password or 8-digit email OTP via Supabase Auth.
             </CardDescription>
             <div className="grid grid-cols-2 gap-2 pt-2">
               <Button
@@ -275,25 +280,25 @@ export default function LoginPage() {
                 )}
                 <Button type="submit" variant="swarna" disabled={loading} className="w-full">
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Send 6-Digit Email OTP
+                  Send 8-Digit Email OTP
                 </Button>
               </form>
             ) : (
               <form onSubmit={handleVerifyLoginOtp} className="space-y-4">
                 <p className="text-xs text-muted-foreground">
-                  Enter the 6-digit code emailed to <strong className="text-foreground">{email}</strong>.
+                  Enter the 8-digit code emailed to <strong className="text-foreground">{email}</strong>.
                 </p>
-                <div>
-                  <Label htmlFor="loginOtpToken">6-Digit OTP Code</Label>
-                  <Input
+                <div className="space-y-2">
+                  <Label htmlFor="loginOtpToken" className="block text-center">
+                    8-Digit OTP Code
+                  </Label>
+                  <OtpInput
                     id="loginOtpToken"
-                    required
-                    inputMode="numeric"
-                    maxLength={6}
                     value={otpToken}
-                    onChange={(e) => setOtpToken(e.target.value)}
-                    placeholder="123456"
-                    className="mt-1.5 font-mono tracking-[0.35em] text-center text-lg"
+                    onChange={setOtpToken}
+                    length={8}
+                    disabled={loading}
+                    autoFocus
                   />
                 </div>
                 {info && (

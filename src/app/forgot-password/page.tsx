@@ -7,6 +7,7 @@ import { ArrowLeft, KeyRound, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
+import { OtpInput } from "@/components/ui/otp-input";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -55,6 +56,10 @@ export default function ForgotPasswordPage() {
 
   async function handleCompleteReset(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^\d{6,10}$/.test(otpToken.trim())) {
+      setError("Please enter the complete 8-digit recovery code from your email.");
+      return;
+    }
     setLoading(true);
     setError(null);
     setInfo(null);
@@ -98,8 +103,8 @@ export default function ForgotPasswordPage() {
             </CardTitle>
             <CardDescription>
               {step === "request"
-                ? "We will email a 6-digit recovery code and reset link via Supabase Auth & Brevo SMTP."
-                : "Enter the 6-digit recovery code sent to your inbox, or open the reset link directly from your email."}
+                ? "We will email an 8-digit recovery code and reset link via Supabase Auth & Brevo SMTP."
+                : "Enter the 8-digit recovery code sent to your inbox, or open the reset link directly from your email."}
             </CardDescription>
           </CardHeader>
 
@@ -135,17 +140,17 @@ export default function ForgotPasswordPage() {
                     {info}
                   </p>
                 )}
-                <div>
-                  <Label htmlFor="recoveryOtp">6-Digit Recovery Code</Label>
-                  <Input
+                <div className="space-y-2">
+                  <Label htmlFor="recoveryOtp" className="block text-center">
+                    8-Digit Recovery Code
+                  </Label>
+                  <OtpInput
                     id="recoveryOtp"
-                    required
-                    maxLength={6}
-                    inputMode="numeric"
                     value={otpToken}
-                    onChange={(e) => setOtpToken(e.target.value)}
-                    placeholder="123456"
-                    className="mt-1.5 font-mono tracking-[0.35em] text-center text-lg"
+                    onChange={setOtpToken}
+                    length={8}
+                    disabled={loading}
+                    autoFocus
                   />
                 </div>
                 <div>

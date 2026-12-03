@@ -51,6 +51,77 @@ async function generateLeadCode(vertical: BusinessVertical): Promise<string> {
   return `${prefix}-${year}-${suffix}`;
 }
 
+async function dispatchLeadNotifications(input: {
+  vertical: BusinessVertical;
+  leadId: string;
+  leadCode: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  itemName: string;
+  shopName: string;
+  locationName?: string | null;
+  requirements?: string | null;
+  preferredVisitDate?: string | null;
+  visitId: string | null;
+}) {
+  const tasks: Array<Promise<unknown>> = [
+    sendCustomerEnquiryConfirmationEmail({
+      to: input.customerEmail,
+      customerName: input.customerName,
+      leadCode: input.leadCode,
+      vertical: input.vertical,
+      itemName: input.itemName,
+      locationName: input.locationName,
+      requirements: input.requirements,
+      leadId: input.leadId,
+    }),
+    sendVerticalAdminNewEnquiryEmail({
+      vertical: input.vertical,
+      leadCode: input.leadCode,
+      customerName: input.customerName,
+      customerEmail: input.customerEmail,
+      customerPhone: input.customerPhone,
+      itemName: input.itemName,
+      locationName: input.locationName,
+      requirements: input.requirements,
+      leadId: input.leadId,
+    }),
+  ];
+
+  if (input.preferredVisitDate && input.visitId) {
+    const scheduledAt = new Date(input.preferredVisitDate).toISOString();
+    if (input.vertical === "swarna") {
+      tasks.push(
+        sendShowroomAppointmentConfirmationEmail({
+          to: input.customerEmail,
+          customerName: input.customerName,
+          leadCode: input.leadCode,
+          shopName: input.shopName,
+          productName: input.itemName,
+          scheduledAt,
+          status: "requested",
+          appointmentId: input.visitId,
+        })
+      );
+    } else {
+      tasks.push(
+        sendSiteVisitConfirmationEmail({
+          to: input.customerEmail,
+          customerName: input.customerName,
+          leadCode: input.leadCode,
+          propertyTitle: input.itemName,
+          scheduledAt,
+          status: "requested",
+          visitId: input.visitId,
+        })
+      );
+    }
+  }
+
+  await Promise.all(tasks);
+}
+
 export async function createLeadWithAutoAssignment(params: {
   actor: SessionUser | null;
   vertical: BusinessVertical;
@@ -316,52 +387,21 @@ export async function createLeadWithAutoAssignment(params: {
       },
     });
 
-    // Brevo transactional email notifications (fail-safe & logged)
-    await sendCustomerEnquiryConfirmationEmail({
-      to: params.customerEmail,
-      customerName: params.customerName,
-      leadCode,
+    // Brevo transactional email notifications (fail-safe, concurrent & logged)
+    await dispatchLeadNotifications({
       vertical: params.vertical,
-      itemName,
-      locationName,
-      requirements: params.customerRequirements,
       leadId,
-    });
-    await sendVerticalAdminNewEnquiryEmail({
-      vertical: params.vertical,
       leadCode,
       customerName: params.customerName,
       customerEmail: params.customerEmail,
       customerPhone: params.customerPhone,
       itemName,
+      shopName,
       locationName,
       requirements: params.customerRequirements,
-      leadId,
+      preferredVisitDate: params.preferredVisitDate,
+      visitId,
     });
-    if (params.preferredVisitDate && visitId) {
-      if (params.vertical === "swarna") {
-        await sendShowroomAppointmentConfirmationEmail({
-          to: params.customerEmail,
-          customerName: params.customerName,
-          leadCode,
-          shopName,
-          productName: itemName,
-          scheduledAt: new Date(params.preferredVisitDate).toISOString(),
-          status: "requested",
-          appointmentId: visitId,
-        });
-      } else {
-        await sendSiteVisitConfirmationEmail({
-          to: params.customerEmail,
-          customerName: params.customerName,
-          leadCode,
-          propertyTitle: itemName,
-          scheduledAt: new Date(params.preferredVisitDate).toISOString(),
-          status: "requested",
-          visitId,
-        });
-      }
-    }
 
     return {
       id: leadId,
@@ -693,52 +733,21 @@ export async function createLeadWithAutoAssignment(params: {
     },
   });
 
-  // Brevo transactional emails (fail-safe & logged)
-  await sendCustomerEnquiryConfirmationEmail({
-    to: params.customerEmail,
-    customerName: params.customerName,
-    leadCode,
+  // Brevo transactional emails (fail-safe, concurrent & logged)
+  await dispatchLeadNotifications({
     vertical: params.vertical,
-    itemName,
-    locationName,
-    requirements: params.customerRequirements,
     leadId,
-  });
-  await sendVerticalAdminNewEnquiryEmail({
-    vertical: params.vertical,
     leadCode,
     customerName: params.customerName,
     customerEmail: params.customerEmail,
     customerPhone: params.customerPhone,
     itemName,
+    shopName,
     locationName,
     requirements: params.customerRequirements,
-    leadId,
+    preferredVisitDate: params.preferredVisitDate,
+    visitId,
   });
-  if (params.preferredVisitDate && visitId) {
-    if (params.vertical === "swarna") {
-      await sendShowroomAppointmentConfirmationEmail({
-        to: params.customerEmail,
-        customerName: params.customerName,
-        leadCode,
-        shopName,
-        productName: itemName,
-        scheduledAt: new Date(params.preferredVisitDate).toISOString(),
-        status: "requested",
-        appointmentId: visitId,
-      });
-    } else {
-      await sendSiteVisitConfirmationEmail({
-        to: params.customerEmail,
-        customerName: params.customerName,
-        leadCode,
-        propertyTitle: itemName,
-        scheduledAt: new Date(params.preferredVisitDate).toISOString(),
-        status: "requested",
-        visitId,
-      });
-    }
-  }
 
   return {
     id: leadId,

@@ -7,6 +7,7 @@ import { Loader2, MailCheck, ShieldCheck, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
+import { OtpInput } from "@/components/ui/otp-input";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -31,7 +32,7 @@ export default function RegisterPage() {
       .then((res) => {
         if (res.ok) setCities(res.data.cities ?? []);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -69,7 +70,7 @@ export default function RegisterPage() {
 
       if (data.data.requiresOtpVerification) {
         setCooldown(Number(data.data.cooldownSeconds ?? 60));
-        setInfo("A 6-digit verification OTP has been dispatched via Brevo SMTP to your inbox.");
+        setInfo("An 8-digit verification OTP has been dispatched via Brevo SMTP to your inbox.");
         setStep("verify_otp");
         return;
       }
@@ -85,6 +86,10 @@ export default function RegisterPage() {
 
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
+    if (!/^\d{6,10}$/.test(otpToken.trim())) {
+      setError("Please enter the complete 8-digit verification code from your email.");
+      return;
+    }
     setLoading(true);
     setError(null);
     setInfo(null);
@@ -133,7 +138,7 @@ export default function RegisterPage() {
         throw new Error(data.error || "Unable to resend OTP.");
       }
       setCooldown(Number(data.data?.cooldownSeconds ?? 60));
-      setInfo("A new 6-digit confirmation OTP has been sent to your email.");
+      setInfo("A new 8-digit confirmation OTP has been sent to your email.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Resend failed.");
     } finally {
@@ -169,7 +174,7 @@ export default function RegisterPage() {
             <CardDescription>
               {step === "form"
                 ? "Save favourites, compare listings, and track enquiries, visits, and bookings."
-                : `Enter the 6-digit OTP code sent to ${email} to activate your account.`}
+                : `Enter the 8-digit OTP code sent to ${email} to activate your account.`}
             </CardDescription>
           </CardHeader>
 
@@ -251,17 +256,17 @@ export default function RegisterPage() {
               </form>
             ) : (
               <form onSubmit={handleVerifyOtp} className="space-y-4">
-                <div>
-                  <Label htmlFor="signupOtpToken">6-Digit Email Verification OTP</Label>
-                  <Input
+                <div className="space-y-2">
+                  <Label htmlFor="signupOtpToken" className="block text-center">
+                    8-Digit Email Verification OTP
+                  </Label>
+                  <OtpInput
                     id="signupOtpToken"
-                    required
-                    inputMode="numeric"
-                    maxLength={6}
                     value={otpToken}
-                    onChange={(e) => setOtpToken(e.target.value)}
-                    placeholder="123456"
-                    className="mt-1.5 font-mono tracking-[0.35em] text-center text-lg"
+                    onChange={setOtpToken}
+                    length={8}
+                    disabled={loading}
+                    autoFocus
                   />
                 </div>
                 {info && (

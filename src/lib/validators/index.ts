@@ -243,7 +243,7 @@ export const verifyOtpSchema = z.object({
   token: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, "Please enter the 6-digit verification code sent to your email"),
+    .regex(/^\d{6,10}$/, "Please enter the 8-digit verification code sent to your email"),
   type: z.enum(["email", "signup", "recovery"]).default("email"),
   fullName: z.string().trim().min(2).max(120).optional(),
   phone: z.string().trim().min(10).max(20).optional(),
@@ -265,7 +265,7 @@ export const resetPasswordSchema = z.object({
   token: z
     .string()
     .trim()
-    .regex(/^\d{6}$/, "Enter a valid 6-digit recovery code")
+    .regex(/^\d{6,10}$/, "Enter a valid 8-digit recovery code")
     .optional(),
 });
 

@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       email: result.email,
       otpType: result.otpType,
       cooldownSeconds: result.cooldownSeconds,
-      message: "A 6-digit verification code has been sent via Supabase Auth & Brevo SMTP.",
+      message: "An 8-digit verification code has been sent via Supabase Auth & Brevo SMTP.",
     });
   } catch (err) {
     return handleApiError(err);

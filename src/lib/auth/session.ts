@@ -459,7 +459,7 @@ export async function sendSupabaseEmailOtp(input: {
   if (getBackendMode() !== "supabase") {
     throw new HttpError(
       503,
-      "Live 6-digit email OTP verification requires Supabase Auth configuration (NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY) with Brevo SMTP."
+      "Live email OTP verification requires Supabase Auth configuration (NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY) with Brevo SMTP."
     );
   }
 
@@ -539,7 +539,7 @@ export async function verifySupabaseEmailOtp(input: {
   if (error || !data.user) {
     throw new HttpError(
       401,
-      error?.message || "Invalid or expired 6-digit verification code."
+      error?.message || "Invalid or expired verification code."
     );
   }
 

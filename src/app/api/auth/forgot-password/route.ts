@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
       sent: true,
       cooldownSeconds: result.cooldownSeconds,
       message:
-        "If an account exists for that email address, password reset instructions and a 6-digit recovery code have been sent.",
+        "If an account exists for that email address, password reset instructions and an 8-digit recovery code have been sent.",
     });
   } catch (err) {
     return handleApiError(err);

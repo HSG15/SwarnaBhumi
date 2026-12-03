@@ -120,7 +120,7 @@ describe("Supabase Native 6-Digit Email OTP & Password Reset Flows", () => {
       );
       expect(failVerify.status).toBe(401);
 
-      // Verify valid 6-digit OTP succeeds and assigns customer role only
+      // Verify valid 8-digit OTP succeeds and assigns customer role only
       mockAuthFns.verifyOtp.mockResolvedValue({
         data: {
           user: {
@@ -136,7 +136,7 @@ describe("Supabase Native 6-Digit Email OTP & Password Reset Flows", () => {
           method: "POST",
           body: JSON.stringify({
             email: "otp.customer@example.com",
-            token: "482913",
+            token: "48291307",
             type: "email",
           }),
         })
@@ -145,6 +145,19 @@ describe("Supabase Native 6-Digit Email OTP & Password Reset Flows", () => {
       const okJson = await okVerify.json();
       expect(okJson.data.verified).toBe(true);
       expect(okJson.data.user.roles).toEqual(["customer"]);
+
+      // Backwards-compatible 6-digit OTP also passes validation if configured
+      const okVerify6 = await verifyOtpPost(
+        new NextRequest("http://localhost:3000/api/auth/otp/verify", {
+          method: "POST",
+          body: JSON.stringify({
+            email: "otp.customer@example.com",
+            token: "482913",
+            type: "email",
+          }),
+        })
+      );
+      expect(okVerify6.status).toBe(200);
 
       // Forgot & reset password calls native Supabase APIs
       mockAuthFns.resetPasswordForEmail.mockResolvedValue({ error: null });
@@ -170,7 +183,7 @@ describe("Supabase Native 6-Digit Email OTP & Password Reset Flows", () => {
           method: "POST",
           body: JSON.stringify({
             email: "otp.customer@example.com",
-            token: "654321",
+            token: "65432109",
             password: "NewStrongPassword!99",
           }),
         })
