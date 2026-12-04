@@ -17,6 +17,7 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [preferredCityId, setPreferredCityId] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [otpToken, setOtpToken] = useState("");
   const [cooldown, setCooldown] = useState(0);
   const [cities, setCities] = useState<Array<{ id: string; name: string; district_name: string }>>(
@@ -45,6 +46,10 @@ export default function RegisterPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!acceptedTerms) {
+      setError("Please agree to the Terms of Use and Privacy Policy.");
+      return;
+    }
     setLoading(true);
     setError(null);
     setInfo(null);
@@ -58,6 +63,7 @@ export default function RegisterPage() {
           phone: phone || undefined,
           password,
           preferredCityId: preferredCityId || null,
+          acceptedTerms: true,
         }),
       });
       const data = await res.json();
@@ -244,6 +250,36 @@ export default function RegisterPage() {
                     className="mt-1.5"
                   />
                 </div>
+                <label className="flex items-start gap-2.5 cursor-pointer pt-1 text-xs leading-relaxed text-foreground/85 select-none">
+                  <input
+                    id="acceptedTerms"
+                    type="checkbox"
+                    required
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded-[3px] border border-input accent-bhumi-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bhumi-600 cursor-pointer shrink-0"
+                  />
+                  <span>
+                    I agree to the{" "}
+                    <Link
+                      href="/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-bhumi-700 underline underline-offset-2 hover:text-bhumi-900"
+                    >
+                      Terms of Use
+                    </Link>{" "}
+                    and{" "}
+                    <Link
+                      href="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-bhumi-700 underline underline-offset-2 hover:text-bhumi-900"
+                    >
+                      Privacy Policy
+                    </Link>
+                  </span>
+                </label>
                 {error && (
                   <p className="rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                     {error}

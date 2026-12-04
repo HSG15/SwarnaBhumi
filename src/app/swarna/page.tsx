@@ -89,6 +89,7 @@ export default function SwarnaPage() {
   const [purity, setPurity] = useState("");
   const [maxBudget, setMaxBudget] = useState("");
   const [maxWeight, setMaxWeight] = useState("");
+  const [paramsReady, setParamsReady] = useState(false);
 
   const [calcPurity, setCalcPurity] = useState<Purity>("22K");
   const [calcWeight, setCalcWeight] = useState("10");
@@ -97,10 +98,17 @@ export default function SwarnaPage() {
   const [calcWastage, setCalcWastage] = useState("1.0");
 
   useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    setQ(sp.get("q") || "");
+    setCityId(sp.get("cityId") || "");
+    setCategory(sp.get("category") || "");
+    setPurity(sp.get("purity") || "");
+    setParamsReady(true);
+
     try {
       const existing = JSON.parse(localStorage.getItem("sb_compare_swarna") || "[]") as string[];
       setCompareIds(existing);
-    } catch {}
+    } catch { }
     Promise.all([
       fetch("/api/swarna/rates").then((r) => r.json()),
       fetch("/api/swarna/schemes").then((r) => r.json()),
@@ -120,6 +128,7 @@ export default function SwarnaPage() {
   }, []);
 
   useEffect(() => {
+    if (!paramsReady) return;
     setLoading(true);
     setLoadError(null);
     const params = new URLSearchParams();
@@ -143,7 +152,7 @@ export default function SwarnaPage() {
       })
       .catch(() => setLoadError("Unable to reach Swarna catalogue API."))
       .finally(() => setLoading(false));
-  }, [q, cityId, category, purity, maxBudget, maxWeight, reloadNonce]);
+  }, [paramsReady, q, cityId, category, purity, maxBudget, maxWeight, reloadNonce]);
 
   const calcResult = useMemo(() => {
     const activeRate = Number(
@@ -211,7 +220,7 @@ export default function SwarnaPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 shrink-0">
+            <div id="rates" className="grid grid-cols-3 gap-3 shrink-0 scroll-mt-24">
               {rates.map((r) => (
                 <div
                   key={r.purity}
@@ -395,8 +404,8 @@ export default function SwarnaPage() {
                           {item.making_charge_type === "percentage"
                             ? `${item.making_charge_value}%`
                             : item.making_charge_type === "per_gram"
-                            ? `₹${item.making_charge_value}/g`
-                            : "Flat"}
+                              ? `₹${item.making_charge_value}/g`
+                              : "Flat"}
                           )
                         </span>
                       </div>
@@ -533,7 +542,7 @@ export default function SwarnaPage() {
           </Card>
 
           <div className="lg:col-span-7 space-y-6">
-            <Card>
+            <Card id="shops" className="scroll-mt-24">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-2xl">
                   <Store className="h-5 w-5 text-swarna-700" />
@@ -568,7 +577,7 @@ export default function SwarnaPage() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card id="schemes" className="scroll-mt-24">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-2xl">
                   <Sparkles className="h-5 w-5 text-swarna-700" />

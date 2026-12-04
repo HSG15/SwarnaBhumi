@@ -7,6 +7,9 @@ export const registerSchema = z.object({
   fullName: z.string().trim().min(2, "Full name is required").max(120),
   phone: z.string().trim().min(10, "Valid 10+ digit phone is required").max(20).optional(),
   preferredCityId: z.string().uuid().optional().nullable(),
+  acceptedTerms: z.boolean().refine((val) => val === true, {
+    message: "You must agree to the Terms of Use and Privacy Policy.",
+  }),
 });
 
 export const loginSchema = z.object({

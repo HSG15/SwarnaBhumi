@@ -99,7 +99,20 @@ describe("Vertical Admin Isolation, Catalog Publishing Lifecycle & Brevo Email L
     process.env.SWARNABHUMI_PGDATA_DIR = "memory://";
     mockCookieMap.clear();
 
-    // 1. Attempt privilege escalation via public registration
+    // 1. Registration requires Terms of Use & Privacy Policy acceptance and blocks privilege escalation
+    const rejectedReg = await registerPost(
+      new NextRequest("http://localhost:3000/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({
+          fullName: "Privilege Test User",
+          email: "priv.test@example.com",
+          password: "StrongPassword123!",
+          acceptedTerms: false,
+        }),
+      })
+    );
+    expect(rejectedReg.status).toBe(400);
+
     const regRes = await registerPost(
       new NextRequest("http://localhost:3000/api/auth/register", {
         method: "POST",
@@ -107,6 +120,7 @@ describe("Vertical Admin Isolation, Catalog Publishing Lifecycle & Brevo Email L
           fullName: "Privilege Test User",
           email: "priv.test@example.com",
           password: "StrongPassword123!",
+          acceptedTerms: true,
           role: "swarna_admin", // malicious body param ignored
         }),
       })

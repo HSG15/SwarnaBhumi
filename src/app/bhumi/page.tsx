@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import {
   ArrowUpRight,
   Building2,
+  CheckCircle2,
+  Headphones,
   Heart,
   MapPin,
   Scale,
@@ -14,7 +16,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { formatInr } from "@/lib/services/gold-calculator";
 
 interface PropertyItem {
@@ -63,8 +65,29 @@ export default function BhumiPage() {
   const [maxPrice, setMaxPrice] = useState("");
   const [minArea, setMinArea] = useState("");
   const [sellerType, setSellerType] = useState("");
+  const [paramsReady, setParamsReady] = useState(false);
+
+  const [eqName, setEqName] = useState("");
+  const [eqPhone, setEqPhone] = useState("");
+  const [eqEmail, setEqEmail] = useState("");
+  const [eqCityId, setEqCityId] = useState("");
+  const [eqNote, setEqNote] = useState("");
+  const [eqSubmitting, setEqSubmitting] = useState(false);
+  const [eqResult, setEqResult] = useState<string | null>(null);
+  const [eqError, setEqError] = useState<string | null>(null);
 
   useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    setQ(sp.get("q") || "");
+    setDistrictId(sp.get("districtId") || "");
+    const paramCity = sp.get("cityId") || "";
+    setCityId(paramCity);
+    if (paramCity) setEqCityId(paramCity);
+    setLocalityId(sp.get("localityId") || "");
+    setPropertyType(sp.get("propertyType") || "");
+    setSellerType(sp.get("sellerType") || "");
+    setParamsReady(true);
+
     try {
       const existing = JSON.parse(localStorage.getItem("sb_compare_bhumi") || "[]") as string[];
       setCompareIds(existing);
@@ -88,6 +111,7 @@ export default function BhumiPage() {
   }, []);
 
   useEffect(() => {
+    if (!paramsReady) return;
     setLoading(true);
     setLoadError(null);
     const params = new URLSearchParams();
@@ -108,7 +132,7 @@ export default function BhumiPage() {
       })
       .catch(() => setLoadError("Unable to reach Bhumi property API."))
       .finally(() => setLoading(false));
-  }, [q, districtId, cityId, localityId, propertyType, maxPrice, minArea, sellerType, reloadNonce]);
+  }, [paramsReady, q, districtId, cityId, localityId, propertyType, maxPrice, minArea, sellerType, reloadNonce]);
 
   const filteredCities = districtId
     ? cities.filter((c) => c.district_id === districtId)
@@ -170,7 +194,7 @@ export default function BhumiPage() {
 
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
         {/* Location & Budget Filters */}
-        <Card className="border-ivory-300 bg-ivory-50/70">
+        <Card id="locations" className="border-ivory-300 bg-ivory-50/70 scroll-mt-24">
           <CardContent className="p-4 sm:p-5 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="relative">
@@ -390,6 +414,141 @@ export default function BhumiPage() {
             })}
           </div>
         )}
+
+        {/* Connect with Participating Builders & Agents */}
+        <Card id="expert-enquiry" className="border-bhumi-200 bg-bhumi-50/60 scroll-mt-24">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-2xl text-bhumi-900">
+              <Headphones className="h-5 w-5 text-bhumi-700" />
+              Connect with Bhumi Property Experts
+            </CardTitle>
+            <CardDescription>
+              Request a callback from a participating builder, owner, or verified Odisha property
+              advisor matched to your city and budget.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {eqResult ? (
+              <div className="rounded-md border border-bhumi-200 bg-card p-5 space-y-2 text-sm">
+                <p className="font-semibold text-bhumi-800 flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-bhumi-600" />
+                  {eqResult}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Track all enquiries anytime in{" "}
+                  <Link href="/dashboard/customer" className="font-medium text-bhumi-700 underline">
+                    Customer Dashboard
+                  </Link>
+                  .
+                </p>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setEqSubmitting(true);
+                  setEqError(null);
+                  try {
+                    const res = await fetch("/api/leads", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        vertical: "bhumi",
+                        leadSource: "callback_request",
+                        customerName: eqName,
+                        customerPhone: eqPhone,
+                        customerEmail: eqEmail,
+                        cityId: eqCityId || null,
+                        customerRequirements: eqNote || "Property advisor & builder callback request",
+                      }),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                      throw new Error(data.error || "Unable to submit enquiry.");
+                    }
+                    setEqResult(`Enquiry Submitted (${data.data.leadCode}) — an advisor will reach out shortly.`);
+                  } catch (err) {
+                    setEqError(err instanceof Error ? err.message : "Failed to submit enquiry.");
+                  } finally {
+                    setEqSubmitting(false);
+                  }
+                }}
+                className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+              >
+                <div>
+                  <Label htmlFor="eqName">Full Name</Label>
+                  <Input
+                    id="eqName"
+                    required
+                    value={eqName}
+                    onChange={(e) => setEqName(e.target.value)}
+                    placeholder="Your name"
+                    className="mt-1 bg-card"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="eqPhone">Phone Number</Label>
+                  <Input
+                    id="eqPhone"
+                    required
+                    value={eqPhone}
+                    onChange={(e) => setEqPhone(e.target.value)}
+                    placeholder="+91-98XXXXXXXX"
+                    className="mt-1 bg-card"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="eqEmail">Email Address</Label>
+                  <Input
+                    id="eqEmail"
+                    type="email"
+                    required
+                    value={eqEmail}
+                    onChange={(e) => setEqEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="mt-1 bg-card"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="eqCity">Preferred City</Label>
+                  <Select
+                    id="eqCity"
+                    value={eqCityId}
+                    onChange={(e) => setEqCityId(e.target.value)}
+                    className="mt-1 bg-card"
+                  >
+                    <option value="">Any Odisha City</option>
+                    {cities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <Label htmlFor="eqNote">Requirements / Preferred Locality or Budget</Label>
+                  <Textarea
+                    id="eqNote"
+                    value={eqNote}
+                    onChange={(e) => setEqNote(e.target.value)}
+                    placeholder="e.g. Looking for 1500+ sq.ft residential plot or 3BHK flat near Patia or Talcher..."
+                    className="mt-1 min-h-[60px] bg-card"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button type="submit" disabled={eqSubmitting} className="w-full h-11">
+                    {eqSubmitting ? "Submitting..." : "Make an Enquiry"}
+                  </Button>
+                </div>
+                {eqError && (
+                  <p className="sm:col-span-2 lg:col-span-4 rounded-[4px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    {eqError}
+                  </p>
+                )}
+              </form>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
